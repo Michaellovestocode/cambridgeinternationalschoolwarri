@@ -1,4 +1,4 @@
 @echo off
 cd /d "%~dp0"
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0realand-student-connector.ps1"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0start-student-connectors.ps1"
 if errorlevel 1 pause

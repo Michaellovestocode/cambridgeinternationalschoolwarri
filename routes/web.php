@@ -13,6 +13,8 @@ use App\Http\Controllers\AdminAdmissionEnquiryController;
 use App\Http\Controllers\AdminAdmissionFormPaymentController;
 use App\Http\Controllers\AdminParentFeedbackController;
 use App\Http\Controllers\AdmissionEnquiryController;
+use App\Http\Controllers\SchoolVisitRequestController;
+use App\Http\Controllers\AdminSchoolVisitRequestController;
 use App\Http\Controllers\ParentFeedbackController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AdminParentController;
@@ -89,6 +91,7 @@ Route::post('/apply/payment-request', [AdmissionEnquiryController::class, 'reque
 Route::post('/apply/verify-code', [AdmissionEnquiryController::class, 'verifyApplicationCode'])->name('apply.verify-code');
 Route::post('/apply', [AdmissionEnquiryController::class, 'submitApplication'])->name('apply.store');
 Route::post('/admission-enquiries', [AdmissionEnquiryController::class, 'store'])->name('admission-enquiries.store');
+Route::post('/school-visits', [SchoolVisitRequestController::class, 'store'])->middleware('throttle:5,1')->name('school-visits.store');
 Route::get('/feedback', [ParentFeedbackController::class, 'create'])->name('feedback.create');
 Route::post('/feedback', [ParentFeedbackController::class, 'store'])->middleware('throttle:5,1')->name('feedback.store');
 Route::post('/api/staff-attendance/f-g495', [AttendanceController::class, 'staffPush'])->withoutMiddleware('web')->name('staff-attendance.f-g495');
@@ -307,6 +310,8 @@ Route::middleware('auth')->group(function () {
             
             // Admin-only routes
             Route::middleware('role:admin')->group(function () {
+                Route::get('/school-visits', [AdminSchoolVisitRequestController::class, 'index'])->name('school-visits.index');
+                Route::put('/school-visits/{schoolVisitRequest}', [AdminSchoolVisitRequestController::class, 'update'])->name('school-visits.update');
                 Route::post('/birthday-greetings/{student}', [BirthdayGreetingController::class, 'store'])
                     ->name('birthday-greetings.store');
                 Route::post('/birthday-greetings/{birthdayGreeting}/retry-sms', [BirthdayGreetingController::class, 'retrySms'])

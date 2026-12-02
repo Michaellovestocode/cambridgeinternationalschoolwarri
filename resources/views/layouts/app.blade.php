@@ -338,6 +338,7 @@
                     <a href="{{ route('admin.enquiries.index') }}" class="bg-indigo-500 hover:bg-indigo-600 text-white px-4 py-2 rounded-lg font-semibold transition">
                         Admissions
                     </a>
+                    <a href="{{ route('admin.school-visits.index') }}" class="bg-blue-700 hover:bg-blue-800 text-white px-4 py-2 rounded-lg font-semibold transition">School Visits</a>
                     <a href="{{ route('attendance.my') }}" class="bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-2 rounded-lg font-semibold transition">
                         My Attendance
                     </a>
@@ -447,6 +448,7 @@
                     <a href="{{ route('admin.enquiries.index') }}" class="bg-indigo-500 hover:bg-indigo-600 text-white px-4 py-2 rounded-lg font-semibold transition text-sm">
                         Admissions
                     </a>
+                    <a href="{{ route('admin.school-visits.index') }}" class="bg-blue-700 hover:bg-blue-800 text-white px-4 py-2 rounded-lg font-semibold transition text-sm">School Visits</a>
                     <a href="{{ route('attendance.my') }}" class="bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-2 rounded-lg font-semibold transition text-sm">
                         My Attendance
                     </a>

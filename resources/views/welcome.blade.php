@@ -533,8 +533,9 @@
                 <a href="#news" onclick="toggleMenu()" class="mobile-menu-link"><span>04</span><strong>News</strong><em class="not-italic text-rose-500">Latest</em></a>
                 <a href="#gallery" onclick="toggleMenu()" class="mobile-menu-link"><span>05</span><strong>Gallery</strong><em class="not-italic text-purple-500">View</em></a>
                 <a href="#faq" onclick="toggleMenu()" class="mobile-menu-link"><span>06</span><strong>FAQ</strong><em class="not-italic text-sky-500">Help</em></a>
-                <a href="#contact" onclick="toggleMenu()" class="mobile-menu-link"><span>07</span><strong>Contact</strong><em class="not-italic text-emerald-500">Reach us</em></a>
-                <a href="{{ route('feedback.create') }}" class="mobile-menu-link"><span>08</span><strong>Feedback</strong><em class="not-italic text-amber-500">Share</em></a>
+                <a href="#visit" onclick="toggleMenu()" class="mobile-menu-link"><span>07</span><strong>School visit</strong><em class="not-italic text-blue-500">Request a time</em></a>
+                <a href="#contact" onclick="toggleMenu()" class="mobile-menu-link"><span>08</span><strong>Contact</strong><em class="not-italic text-emerald-500">Reach us</em></a>
+                <a href="{{ route('feedback.create') }}" class="mobile-menu-link"><span>09</span><strong>Feedback</strong><em class="not-italic text-amber-500">Share</em></a>
             </div>
 
             <div class="mobile-menu-actions-wrap rounded-2xl bg-slate-950 p-2.5 shadow-xl">
@@ -580,9 +581,7 @@
             </div>
 
             <div class="flex items-center space-x-4">
-                <a href="{{ route('blog.index') }}" class="bg-white border-2 border-blue-100 text-blue-700 px-4 sm:px-6 py-2.5 rounded-full font-bold hover:border-blue-500 hover:bg-blue-50 transition text-sm sm:text-base">
-                    Blog
-                </a>
+                <a href="#visit" class="bg-white border-2 border-blue-100 text-blue-700 px-4 sm:px-6 py-2.5 rounded-full font-bold hover:border-blue-500 hover:bg-blue-50 transition text-sm sm:text-base"><span class="hidden sm:inline">Book a Visit</span><span class="sm:hidden">Visit</span></a>
                 <a href="{{ route('apply.create') }}" class="hidden sm:block bg-gradient-to-r from-amber-400 to-orange-500 text-gray-900 px-6 py-2.5 rounded-full font-bold hover:shadow-xl transition transform hover:scale-105">
                     Apply Now
                 </a>
@@ -1560,6 +1559,109 @@
 <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
      CONTACT / ADMISSION FORM  (UPGRADED)
 â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+<section id="visit" class="scroll-mt-24 bg-slate-50 py-16 sm:py-20">
+    <div class="mx-auto grid max-w-7xl grid-cols-1 gap-10 px-4 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-start lg:px-8">
+        <div class="pt-1">
+            <p class="text-sm font-bold uppercase tracking-[0.14em] text-blue-700">School visits</p>
+            <h2 class="mt-3 text-3xl font-extrabold leading-tight text-slate-900 sm:text-4xl">Come and see Cambridge for yourself</h2>
+            <p class="mt-4 max-w-xl text-base leading-7 text-slate-600">A visit is a good way to see our classrooms and ask questions about your child’s learning. Choose a day and time that suits you, and our school office will get back to you to confirm.</p>
+
+            <div class="mt-6 border-l-2 border-amber-400 pl-4">
+                <p class="text-sm font-semibold text-slate-800">Visits are arranged on weekdays during school hours.</p>
+                <p class="mt-1 text-sm leading-6 text-slate-600">Sending this form is a request. Your visit is confirmed only after the school contacts you.</p>
+            </div>
+
+            <p class="mt-6 text-sm text-slate-600">
+                Prefer to speak with us?
+                <a href="tel:+2348032897744" class="font-semibold text-blue-700 underline underline-offset-2">Call the school office</a>
+            </p>
+        </div>
+
+        <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+            <h3 class="text-xl font-bold text-slate-900">Request a school visit</h3>
+            <p class="mt-1 text-sm text-slate-600">We’ll contact you to confirm your preferred time or arrange another one.</p>
+
+            @if(session('school_visit_success'))
+                <div role="status" class="mt-5 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">{{ session('school_visit_success') }}</div>
+            @endif
+
+            @if($errors->any())
+                <div role="alert" class="mt-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+                    <p class="font-semibold">Please check the following:</p>
+                    <ul class="mt-1 list-inside list-disc">
+                        @foreach($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
+            <form method="POST" action="{{ route('school-visits.store') }}" class="mt-5 space-y-4">
+                @csrf
+                <div class="hidden" aria-hidden="true">
+                    <label for="visit-website">Leave this field blank</label>
+                    <input id="visit-website" name="website" type="text" tabindex="-1" autocomplete="off">
+                </div>
+
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                        <label for="visit-parent-name" class="mb-1 block text-sm font-semibold text-slate-700">Parent or guardian name <span class="text-red-600">*</span></label>
+                        <input id="visit-parent-name" name="parent_name" type="text" required maxlength="150" autocomplete="name" value="{{ old('parent_name') }}" class="w-full rounded-lg border border-slate-300 px-3.5 py-3 text-sm focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600">
+                    </div>
+                    <div>
+                        <label for="visit-phone" class="mb-1 block text-sm font-semibold text-slate-700">Phone number <span class="text-red-600">*</span></label>
+                        <input id="visit-phone" name="phone" type="tel" required maxlength="50" autocomplete="tel" value="{{ old('phone') }}" class="w-full rounded-lg border border-slate-300 px-3.5 py-3 text-sm focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                        <label for="visit-email" class="mb-1 block text-sm font-semibold text-slate-700">Email address <span class="font-normal text-slate-500">(optional)</span></label>
+                        <input id="visit-email" name="email" type="email" maxlength="255" autocomplete="email" value="{{ old('email') }}" class="w-full rounded-lg border border-slate-300 px-3.5 py-3 text-sm focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600">
+                    </div>
+                    <div>
+                        <label for="visit-student-name" class="mb-1 block text-sm font-semibold text-slate-700">Child’s name <span class="font-normal text-slate-500">(optional)</span></label>
+                        <input id="visit-student-name" name="student_name" type="text" maxlength="150" value="{{ old('student_name') }}" class="w-full rounded-lg border border-slate-300 px-3.5 py-3 text-sm focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                        <label for="visit-class-level" class="mb-1 block text-sm font-semibold text-slate-700">Class of interest <span class="font-normal text-slate-500">(optional)</span></label>
+                        <select id="visit-class-level" name="class_level" class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-3 text-sm focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600">
+                            <option value="">Select a level</option>
+                            @foreach(['Creche / Nursery', 'Primary', 'Junior Secondary', 'Senior Secondary'] as $level)
+                                <option value="{{ $level }}" {{ old('class_level') === $level ? 'selected' : '' }}>{{ $level }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label for="visit-date" class="mb-1 block text-sm font-semibold text-slate-700">Preferred date <span class="text-red-600">*</span></label>
+                        <input id="visit-date" name="preferred_date" type="date" required min="{{ now('Africa/Lagos')->toDateString() }}" value="{{ old('preferred_date') }}" class="w-full rounded-lg border border-slate-300 px-3.5 py-3 text-sm focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="visit-time" class="mb-1 block text-sm font-semibold text-slate-700">Preferred time <span class="text-red-600">*</span></label>
+                    <select id="visit-time" name="preferred_time" required class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-3 text-sm focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600">
+                        <option value="">Choose a time</option>
+                        @foreach(\App\Models\SchoolVisitRequest::TIME_SLOTS as $value => $label)
+                            <option value="{{ $value }}" {{ old('preferred_time') === $value ? 'selected' : '' }}>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div>
+                    <label for="visit-message" class="mb-1 block text-sm font-semibold text-slate-700">Anything you’d like us to know? <span class="font-normal text-slate-500">(optional)</span></label>
+                    <textarea id="visit-message" name="message" rows="3" maxlength="1500" class="w-full resize-y rounded-lg border border-slate-300 px-3.5 py-3 text-sm focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600">{{ old('message') }}</textarea>
+                </div>
+
+                <button type="submit" class="inline-flex w-full items-center justify-center rounded-lg bg-blue-700 px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-blue-800 sm:w-auto">Send visit request</button>
+                <p class="text-xs leading-5 text-slate-500">The school office will contact you before the visit is confirmed.</p>
+            </form>
+        </div>
+    </div>
+</section>
 <section id="contact" class="py-16 sm:py-24 bg-white">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="grid lg:grid-cols-2 gap-12 items-start">

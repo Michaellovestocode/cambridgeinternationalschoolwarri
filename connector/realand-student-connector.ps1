@@ -1,3 +1,7 @@
+param(
+    [string]$ReceiverSN
+)
+
 $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
@@ -67,6 +71,13 @@ if (Test-Path -LiteralPath $devicesFile) {
         ReceiverSN = '00002'
         MinEventDate = $settings.MIN_EVENT_DATE
     })
+}
+
+if ($ReceiverSN) {
+    $devices = @($devices | Where-Object { [string]$_.ReceiverSN -eq $ReceiverSN })
+    if ($devices.Count -eq 0) {
+        throw "No reader with ReceiverSN $ReceiverSN was found in student-devices.csv."
+    }
 }
 
 $seenReceiverIds = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
@@ -142,6 +153,8 @@ foreach ($reader in $devices) {
 }
 
 while ($true) {
+    # Read every clock before uploading any backlog. A large or slow upload
+    # queue from one reader must not prevent the other clocks from being polled.
     foreach ($reader in $devices) {
         $receiverSn = [string]$reader.ReceiverSN
         $readerState = $readerStates[$receiverSn]
@@ -168,12 +181,33 @@ while ($true) {
                         $records = @()
                     }
                     if ($records.Count -eq 0) {
+                        try {
+                            $recoverySource = 'SDK general-log'
+                            $dates = [Collections.Generic.List[DateTime]]::new()
+                            if (-not $device.ReadAllGLogData($dates)) {
+                                throw 'SDK general-log read returned false.'
+                            }
+                            $records = [Collections.Generic.List[object]]::new()
+                            $sdkRecord = New-Object RealandAPI.Record
+                            while ($device.GetAllGLogDataO($sdkRecord)) {
+                                $records.Add([pscustomobject]@{
+                                    DIN = $sdkRecord.DIN
+                                    Clock = $sdkRecord.Clock
+                                    Action = $sdkRecord.Action
+                                })
+                            }
+                        } catch {
+                            Write-Warning "$($reader.Name) SDK general-log read failed; trying unread punches: $($_.Exception.Message)"
+                            $records = @()
+                        }
+                    }
+                    if ($records.Count -eq 0) {
                         $recoverySource = 'unread punches'
                         $dates = [Collections.Generic.List[DateTime]]::new()
                         $records = @($device.GetNewlyRecords($dates))
                     }
                     if ($records.Count -eq 0) {
-                        throw "Both full-history and unread-punch reads returned no records for $($reader.Name); recovery will retry on the next poll."
+                        throw "Full-history, SDK general-log, and unread-punch reads returned no records for $($reader.Name); recovery will retry on the next poll."
                     }
                 } else {
                     $records = @($device.GetNewlyRecords($dates))
@@ -209,6 +243,13 @@ while ($true) {
             Write-Warning "$($reader.Name) clock read failed: $($_.Exception.Message)"
         }
 
+        $readerState.state = $state
+    }
+
+    foreach ($reader in $devices) {
+        $receiverSn = [string]$reader.ReceiverSN
+        $readerState = $readerStates[$receiverSn]
+        $state = $readerState.state
         foreach ($record in @($state.pending)) {
             try {
                 Send-StudentRecord $readerState.url $record

@@ -251,11 +251,16 @@
                     answerLabel.className = 'mt-3 block';
                     const answerCaption = document.createElement('span');
                     answerCaption.className = 'mb-1 block text-xs font-bold text-gray-600';
-                    answerCaption.textContent = 'Supplied correct answer — please verify';
+                    answerCaption.textContent = question.correct_answer ? 'Correct answer — verify or change' : 'Choose the correct answer';
                     const answer = document.createElement('select');
                     answer.name = `questions[${index}][correct_answer]`;
                     answer.required = true;
                     answer.className = 'w-full rounded-lg border border-gray-300 px-3 py-2 text-sm';
+                    const unset = document.createElement('option');
+                    unset.value = '';
+                    unset.textContent = 'Choose the correct answer';
+                    unset.selected = !question.correct_answer;
+                    answer.appendChild(unset);
                     ['A', 'B', 'C', 'D'].forEach((letter) => {
                         const option = document.createElement('option');
                         option.value = letter;
@@ -288,10 +293,9 @@
                 });
                 status.replaceChildren();
                 const heading = document.createElement('p');
-                heading.textContent = `Parsed ${questions.length} question(s), but ${issues.length} source line(s) need attention. Nothing can be saved until all lines are arranged.`;
+                heading.textContent = `${questions.length} question(s) arranged. ${issues.length} source line(s) need attention; review the highlighted items and correct them in the source before arranging again.`;
                 status.append(heading, list);
                 status.className = 'rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900';
-                return;
             }
 
             if (!questions.length) {
@@ -299,12 +303,26 @@
                 return;
             }
 
-            readyToSave = true;
-            saveButton.disabled = false;
-            saveButton.classList.remove('hidden');
+            const hasUnselectedAnswer = questions.some((question) => question.question_type === 'multiple_choice' && !question.correct_answer);
+            readyToSave = questions.length > 0 && !hasUnselectedAnswer;
+            saveButton.disabled = !readyToSave;
+            saveButton.classList.toggle('hidden', !questions.length);
             const objectiveCount = questions.filter((question) => question.question_type === 'multiple_choice').length;
             const theoryCount = questions.length - objectiveCount;
-            setStatus(`${objectiveCount} objective and ${theoryCount} theory question(s) arranged. Review question text, answer keys, subparts, and marks before saving.`);
+            if (issues.length) {
+                const note = document.createElement('p');
+                note.className = 'mt-2 font-semibold';
+                note.textContent = 'The arranged questions can be saved once every objective answer is selected. Unarranged source lines are listed above.';
+                status.appendChild(note);
+            } else {
+                setStatus(`${objectiveCount} objective and ${theoryCount} theory question(s) arranged. Review question text, answer keys, subparts, and marks before saving.`);
+                if (hasUnselectedAnswer) status.textContent += ' Select a correct answer for every objective question to enable saving.';
+            }
+            preview.addEventListener('change', () => {
+                const answersComplete = [...preview.querySelectorAll('select[name$="[correct_answer]"]')].every((select) => select.value);
+                readyToSave = questions.length > 0 && answersComplete;
+                saveButton.disabled = !readyToSave;
+            });
         };
 
         const parseSource = () => {
@@ -343,12 +361,8 @@
                     const bodyText = chunk.replace(/^\d+\s*[.)]\s*/, '').trim();
                     const answerMatch = bodyText.match(/\b(?:Correct\s+Answer|Answer|Ans\.?|Key)\s*[:\-]?\s*\(?\s*([A-D])\s*\)?[.!]?\s*$/i);
                     objectiveNumber++;
-                    if (!answerMatch) {
-                        issues.push(`Objective question ${objectiveNumber}: add an answer key (for example, Answer: B).`);
-                        return;
-                    }
-                    const answer = answerMatch[1].toUpperCase();
-                    const body = bodyText.slice(0, answerMatch.index).trim();
+                    const answer = answerMatch ? answerMatch[1].toUpperCase() : '';
+                    const body = (answerMatch ? bodyText.slice(0, answerMatch.index) : bodyText).trim();
                     const collectMarkers = (pattern) => [...body.matchAll(pattern)].map((match) => ({
                         letter: (match[1] || match[2]).toUpperCase(),
                         index: match.index,
