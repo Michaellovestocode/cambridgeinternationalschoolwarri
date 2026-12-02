@@ -127,6 +127,7 @@
         </form>
     </div>
 
+    @if($canManageSelectedTerm)
     <div class="grid lg:grid-cols-2 gap-6">
         <div class="bg-white rounded-xl shadow p-6">
             <h2 class="text-xl font-semibold text-gray-900 mb-4">Generate For Student</h2>
@@ -209,6 +210,11 @@
             </div>
         </div>
     </div>
+    @elseif(auth()->user()->isTeacher())
+        <div class="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm leading-6 text-blue-900">
+            You are viewing a previous session or term. Report cards are read-only for teachers; generation and changes are available only in the active session and term.
+        </div>
+    @endif
 
     <div class="bg-white rounded-xl shadow p-6">
         <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

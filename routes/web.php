@@ -91,6 +91,7 @@ Route::post('/apply/payment-request', [AdmissionEnquiryController::class, 'reque
 Route::post('/apply/verify-code', [AdmissionEnquiryController::class, 'verifyApplicationCode'])->name('apply.verify-code');
 Route::post('/apply', [AdmissionEnquiryController::class, 'submitApplication'])->name('apply.store');
 Route::post('/admission-enquiries', [AdmissionEnquiryController::class, 'store'])->name('admission-enquiries.store');
+Route::get('/school-visits', [SchoolVisitRequestController::class, 'create'])->name('school-visits.create');
 Route::post('/school-visits', [SchoolVisitRequestController::class, 'store'])->middleware('throttle:5,1')->name('school-visits.store');
 Route::get('/feedback', [ParentFeedbackController::class, 'create'])->name('feedback.create');
 Route::post('/feedback', [ParentFeedbackController::class, 'store'])->middleware('throttle:5,1')->name('feedback.store');

@@ -12,6 +12,11 @@ use Illuminate\Validation\Rule;
 
 class SchoolVisitRequestController extends Controller
 {
+    public function create()
+    {
+        return view('school-visits.create');
+    }
+
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -61,7 +66,7 @@ class SchoolVisitRequestController extends Controller
         }
 
         return redirect()
-            ->to(url('/').'#visit')
+            ->route('school-visits.create')
             ->with('school_visit_success', 'Thank you. Your visit request has been sent; the school will contact you to confirm the time.');
     }
 }

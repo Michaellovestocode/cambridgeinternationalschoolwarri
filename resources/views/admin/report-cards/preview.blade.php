@@ -13,9 +13,13 @@
 <div class="max-w-7xl mx-auto space-y-8">
     <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
-            <h1 class="text-3xl font-bold text-gray-900">Edit Report Card Details</h1>
+            <h1 class="text-3xl font-bold text-gray-900">{{ $isHistoricalReadOnly ? 'Previous Report Card' : 'Edit Report Card Details' }}</h1>
             <p class="text-gray-600 mt-1">
-                Fill attendance, remarks, and signatures. Next term date is set by admin in the Term settings. Attendance percentage is calculated automatically.
+                @if($isHistoricalReadOnly)
+                    This is a previous-term report card. It is shown for reference and cannot be changed here.
+                @else
+                    Fill attendance, remarks, and signatures. Next term date is set by admin in the Term settings. Attendance percentage is calculated automatically.
+                @endif
             </p>
             <p class="mt-2">
                 <span class="px-3 py-1 rounded-full text-xs font-semibold {{ $reportCard->isPublished() ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800' }}">
@@ -199,6 +203,7 @@
         </div>
 
         <div class="lg:col-span-2 bg-white rounded-xl shadow p-6">
+            @if(! $isHistoricalReadOnly)
             <form action="{{ route('admin.report-cards.update', $reportCard->id) }}" method="POST" enctype="multipart/form-data" class="space-y-8">
                 @csrf
                 @method('PUT')
@@ -385,6 +390,11 @@
                      </button>
                  </div>
              </form>
+            @else
+                <div class="rounded-xl border border-blue-200 bg-blue-50 p-5 text-sm leading-6 text-blue-900">
+                Previous-term details and attendance are shown as a record. Teachers cannot change them here. Score corrections, when needed, go through academic review.
+                </div>
+            @endif
          </div>
      </div>
  </div>

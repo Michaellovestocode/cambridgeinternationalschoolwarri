@@ -33,7 +33,10 @@ class NigerianReportCardController extends Controller
         $formTeacherClassIds = $this->formTeacherClassIdsFor($user->id);
         $reportCards = ReportCard::with(['student', 'session', 'term', 'class'])
             ->when($user->isTeacher(), function ($query) use ($formTeacherClassIds) {
-                $query->whereIn('class_id', $formTeacherClassIds);
+                $query->where(function ($visibleCards) use ($formTeacherClassIds) {
+                    $visibleCards->whereIn('class_id', $formTeacherClassIds)
+                        ->orWhereHas('student', fn ($studentQuery) => $studentQuery->whereIn('class_id', $formTeacherClassIds));
+                });
             })
             ->when($selectedSessionId, fn ($query) => $query->where('session_id', $selectedSessionId))
             ->when($selectedTermId, fn ($query) => $query->where('term_id', $selectedTermId))
@@ -48,7 +51,15 @@ class NigerianReportCardController extends Controller
                 $query->where('student_id', $request->student_id);
             })
             ->when($request->filled('class_id'), function ($query) use ($request) {
-                $query->where('class_id', $request->class_id);
+                $classId = (int) $request->class_id;
+                if (auth()->user()->isTeacher()) {
+                    $query->where(function ($classCards) use ($classId) {
+                        $classCards->where('class_id', $classId)
+                            ->orWhereHas('student', fn ($studentQuery) => $studentQuery->where('class_id', $classId));
+                    });
+                } else {
+                    $query->where('class_id', $classId);
+                }
             })
             ->when($request->filled('status'), function ($query) use ($request) {
                 $query->where('status', $request->status);
@@ -85,6 +96,10 @@ class NigerianReportCardController extends Controller
         $selectedSession = $sessions->firstWhere('id', (int) $selectedSessionId);
         $selectedTerm = $terms->firstWhere('id', (int) $selectedTermId);
         $selectedClass = $request->filled('class_id') ? $classes->firstWhere('id', (int) $request->class_id) : null;
+        $canManageSelectedTerm = ! $user->isTeacher()
+            || ($activeSession && $activeTerm
+                && (int) $selectedSessionId === (int) $activeSession->id
+                && (int) $selectedTermId === (int) $activeTerm->id);
 
         return view('admin.report-cards.index', compact(
             'reportCards',
@@ -96,7 +111,8 @@ class NigerianReportCardController extends Controller
             'terms',
             'selectedSession',
             'selectedTerm',
-            'selectedClass'
+            'selectedClass',
+            'canManageSelectedTerm'
         ));
     }
 
@@ -348,6 +364,8 @@ class NigerianReportCardController extends Controller
             'scores.*.exam' => 'nullable|numeric|min:0|max:60',
         ]);
 
+        $this->assertTeacherCanManageTerm((int) $validated['session_id'], (int) $validated['term_id']);
+
         $student = User::where('role', 'student')->findOrFail($validated['student_id']);
         $this->authorizeClassAccess((int) $validated['class_id']);
         $this->authorizeManualReportCardBuilderAccess((int) $validated['class_id']);
@@ -475,6 +493,10 @@ class NigerianReportCardController extends Controller
         $term = $request->filled('term_id')
             ? Term::findOrFail($request->term_id)
             : $activeTerm;
+
+        if ($session && $term) {
+            $this->assertTeacherCanManageTerm((int) $session->id, (int) $term->id);
+        }
         
         if (!$session || !$term) {
             return redirect()->back()->with('error', 'No active session or term. Please contact admin.');
@@ -565,8 +587,9 @@ class NigerianReportCardController extends Controller
         
         $canEditScores = auth()->user()->canReviewReportCards() && $reportCard->isSubmittedForReview();
         $canSubmitForReview = $this->canCurrentUserSubmitForReview($reportCard);
+        $isHistoricalReadOnly = $this->isHistoricalReadOnlyForCurrentUser($reportCard);
 
-        return view('admin.report-cards.preview', compact('reportCard', 'scores', 'colors', 'schoolSettings', 'selectedColor', 'canEditScores', 'canSubmitForReview'));
+        return view('admin.report-cards.preview', compact('reportCard', 'scores', 'colors', 'schoolSettings', 'selectedColor', 'canEditScores', 'canSubmitForReview', 'isHistoricalReadOnly'));
     }
 
     public function visualPreview($reportCardId)
@@ -689,6 +712,7 @@ class NigerianReportCardController extends Controller
 
         $reportCard = ReportCard::findOrFail($reportCardId);
         $this->authorizeReportCardAccess($reportCard);
+        abort_unless(! $this->isHistoricalReadOnlyForCurrentUser($reportCard), 403, 'Previous-term report cards are view-only for teachers.');
 
         $validated = $request->validate([
             'days_school_opened' => 'required|integer|min:0',
@@ -1167,6 +1191,8 @@ class NigerianReportCardController extends Controller
             return redirect()->back()->with('error', 'No session or term selected.');
         }
 
+        $this->assertTeacherCanManageTerm((int) $session->id, (int) $term->id);
+
         $this->authorizeClassAccess((int) $request->class_id);
         
         $students = User::where('class_id', $request->class_id)
@@ -1231,7 +1257,15 @@ class NigerianReportCardController extends Controller
             return;
         }
 
-        $this->authorizeClassAccess($reportCard->class_id);
+        $classIds = $this->formTeacherClassIdsFor($user->id);
+        $studentCurrentlyInAssignedClass = User::whereKey($reportCard->student_id)
+            ->whereIn('class_id', $classIds)
+            ->exists();
+        abort_unless(
+            in_array((int) $reportCard->class_id, $classIds, true) || $studentCurrentlyInAssignedClass,
+            403,
+            'You can only view report cards for learners in your assigned class.'
+        );
     }
 
     private function authorizeReportCardManagement(): void
@@ -1304,8 +1338,45 @@ class NigerianReportCardController extends Controller
         }
 
         return $user->isTeacher()
+            && ! $this->isHistoricalTerm($reportCard)
             && in_array($reportCard->class_id, $this->formTeacherClassIdsFor($user->id), true)
             && in_array($reportCard->workflow_status, [ReportCard::WORKFLOW_DRAFT, ReportCard::WORKFLOW_REJECTED, null], true);
+    }
+
+    private function isHistoricalReadOnlyForCurrentUser(ReportCard $reportCard): bool
+    {
+        $user = auth()->user();
+
+        return $user->isTeacher()
+            && $this->isHistoricalTerm($reportCard);
+    }
+
+    private function isHistoricalTerm(ReportCard $reportCard): bool
+    {
+        $activeSession = Session::getActive();
+        $activeTerm = Term::getActive();
+
+        return ! $activeSession || ! $activeTerm
+            || (int) $reportCard->session_id !== (int) $activeSession->id
+            || (int) $reportCard->term_id !== (int) $activeTerm->id;
+    }
+
+    private function assertTeacherCanManageTerm(int $sessionId, int $termId): void
+    {
+        $user = auth()->user();
+        if (! $user->isTeacher()) {
+            return;
+        }
+
+        $activeSession = Session::getActive();
+        $activeTerm = Term::getActive();
+        abort_unless(
+            $activeSession && $activeTerm
+                && $sessionId === (int) $activeSession->id
+                && $termId === (int) $activeTerm->id,
+            403,
+            'Teachers can create or change report cards only for the active session and term. Previous report cards are view-only.'
+        );
     }
 
     private function notifyAcademicReviewers(ReportCard $reportCard): void
