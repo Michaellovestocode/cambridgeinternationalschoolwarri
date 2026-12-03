@@ -623,7 +623,16 @@ class StudentController extends Controller
         $attempt->refresh();
 
         if ($attempt->isGraded()) {
-            app(CbtReportCardSyncService::class)->syncAttempt($attempt);
+            try {
+                app(CbtReportCardSyncService::class)->syncAttempt($attempt);
+            } catch (\Throwable $exception) {
+                Log::error('CBT attempt was submitted, but report-card score sync failed.', [
+                    'attempt_id' => $attempt->id,
+                    'exam_id' => $attempt->exam_id,
+                    'student_id' => $attempt->user_id,
+                    'exception' => $exception,
+                ]);
+            }
         }
     }
 
