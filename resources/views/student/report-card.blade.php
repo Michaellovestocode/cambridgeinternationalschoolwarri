@@ -29,7 +29,8 @@
         <div>
             <p class="text-sm text-gray-500">{{ $reportCard->session?->name ?? 'Session' }} - {{ $reportCard->term?->name ?? 'Term' }}</p>
             <h1 class="text-3xl font-black text-gray-900">My Report Card</h1>
-            <p class="text-sm text-gray-600">{{ $reportCard->class->display_name ?? 'Class not assigned' }}</p>
+            <p class="text-sm text-gray-600">{{ $reportCard->display_class_name ?? 'Class not assigned' }}</p>
+            <p class="text-sm text-gray-600">Age at report: {{ $reportCard->age_at_report !== null ? $reportCard->age_at_report . ' years' : 'N/A' }}</p>
         </div>
         <a href="{{ route('student.dashboard') }}" class="text-sm text-blue-600 hover:underline">Back to dashboard</a>
     </div>

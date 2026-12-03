@@ -63,7 +63,7 @@
                                     </div>
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                                    {{ $reportCard->class->name }}
+                                    {{ $reportCard->display_class_name ?? 'Class not assigned' }}
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                                     {{ $reportCard->session->name }}

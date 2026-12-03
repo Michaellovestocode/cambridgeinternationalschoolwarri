@@ -235,6 +235,7 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:admin,teacher')->group(function () {
         Route::get('/admin/report-cards', [NigerianReportCardController::class, 'index'])->name('admin.report-cards');
         Route::get('/admin/report-card-reviews', [NigerianReportCardController::class, 'reviews'])->name('admin.report-cards.reviews');
+        Route::post('/admin/report-card-reviews/bulk-class-label', [NigerianReportCardController::class, 'bulkUpdateClassNameSnapshot'])->name('admin.report-cards.bulk-class-label');
         Route::get('/admin/report-cards/class-score-entry', [NigerianReportCardController::class, 'earlyPrimaryLearners'])->name('admin.report-cards.class-score-entry');
         Route::get('/admin/report-cards/manual', [NigerianReportCardController::class, 'manual'])->name('admin.report-cards.manual');
         Route::post('/admin/report-cards/manual', [NigerianReportCardController::class, 'storeManual'])->name('admin.report-cards.manual.store');

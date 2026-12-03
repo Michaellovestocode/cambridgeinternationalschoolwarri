@@ -378,7 +378,7 @@
             <div class="border-2 border-gray-100 hover:border-amber-300 rounded-2xl p-5 mb-4 flex flex-wrap justify-between items-center gap-4 hover:shadow-md transition-all">
                 <div>
                     <p class="font-bold text-gray-800 text-lg">{{ $reportCard->session?->name ?? 'Session' }} - {{ $reportCard->term?->name ?? 'Term' }}</p>
-                    <p class="text-sm text-gray-600 mt-1">{{ $reportCard->class->display_name ?? 'Class not assigned' }}</p>
+                    <p class="text-sm text-gray-600 mt-1">{{ $reportCard->display_class_name ?? 'Class not assigned' }}</p>
                     <div class="flex flex-wrap gap-2 mt-3">
                         <span class="bg-blue-50 text-blue-700 text-xs font-bold px-3 py-1 rounded-full">
                             Average: {{ $reportCard->computed_average_score !== null ? number_format($reportCard->computed_average_score, 1) . '%' : ($reportCard->average_score !== null ? number_format($reportCard->average_score, 1) . '%' : 'N/A') }}

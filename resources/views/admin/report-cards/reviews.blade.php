@@ -25,6 +25,12 @@
     };
 @endphp
 <div class="max-w-7xl mx-auto space-y-8">
+    @if(session('success'))
+        <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-emerald-900">{{ session('success') }}</div>
+    @endif
+    @if($errors->any())
+        <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-red-900">{{ $errors->first() }}</div>
+    @endif
     <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
             <h1 class="text-3xl font-bold text-gray-900">Academic Report Reviews</h1>
@@ -168,6 +174,26 @@
                 </button>
             </form>
         </div>
+        @if(auth()->user()->isAdmin() && $selectedSession && $selectedTerm && $classCorrectionOptions->isNotEmpty())
+            <form method="POST" action="{{ route('admin.report-cards.bulk-class-label') }}" class="mt-4 grid gap-4 rounded-xl border border-amber-200 bg-amber-50 p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end" onsubmit="return confirm('Change the displayed class name on every report card for {{ $selectedClass->display_name }}, {{ $selectedTerm->name }} {{ $selectedSession->name }}? Learners, exam assignments, and scores will not be moved.')">
+                @csrf
+                <input type="hidden" name="session_id" value="{{ $selectedSession->id }}">
+                <input type="hidden" name="term_id" value="{{ $selectedTerm->id }}">
+                <input type="hidden" name="class_id" value="{{ $selectedClass->id }}">
+                <div>
+                    <label for="target_class_id" class="mb-1 block text-sm font-bold text-amber-950">Correct the class name shown on these report cards</label>
+                    <p class="mb-2 text-xs leading-5 text-amber-900">Choose an existing archived class record. This changes the report-card label only.</p>
+                    <select id="target_class_id" name="target_class_id" required class="w-full rounded-lg border border-amber-300 bg-white px-3 py-2.5 text-sm">
+                        <option value="">Choose the correct historical class name</option>
+                        @foreach($classCorrectionOptions as $classOption)
+                            <option value="{{ $classOption->id }}">{{ $classOption->display_name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="text-sm text-amber-950"><span class="font-bold">Session/term:</span> {{ $selectedSession->name }} · {{ $selectedTerm->name }}<br><span class="font-bold">Current class record:</span> {{ $selectedClass->display_name }}</div>
+                <button type="submit" class="rounded-lg bg-amber-700 px-4 py-3 text-sm font-bold text-white transition hover:bg-amber-800">Update report-card labels</button>
+            </form>
+        @endif
     @else
         <div class="bg-blue-50 border border-blue-100 rounded-xl p-6 text-blue-900">
             Select a class card above to review its report cards.

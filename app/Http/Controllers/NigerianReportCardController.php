@@ -218,8 +218,39 @@ class NigerianReportCardController extends Controller
         $selectedSession = $sessions->firstWhere('id', (int) $selectedSessionId);
         $selectedTerm = $terms->firstWhere('id', (int) $selectedTermId);
         $selectedClass = $selectedClassId ? $reviewClasses->firstWhere('id', $selectedClassId) : null;
+        $classCorrectionOptions = auth()->user()->isAdmin()
+            ? SchoolClass::orderBy('name')->get()
+            : collect();
 
-        return view('admin.report-cards.reviews', compact('reportCards', 'sessions', 'terms', 'selectedSession', 'selectedTerm', 'reviewClasses', 'selectedClass', 'reviewRows', 'selectedClassLearners'));
+        return view('admin.report-cards.reviews', compact('reportCards', 'sessions', 'terms', 'selectedSession', 'selectedTerm', 'reviewClasses', 'selectedClass', 'reviewRows', 'selectedClassLearners', 'classCorrectionOptions'));
+    }
+
+    public function bulkUpdateClassNameSnapshot(Request $request)
+    {
+        abort_unless(auth()->user()->isAdmin(), 403, 'Only admins can correct historical report-card class names.');
+
+        $validated = $request->validate([
+            'session_id' => 'required|exists:academic_sessions,id',
+            'term_id' => 'required|exists:terms,id',
+            'class_id' => 'required|exists:school_classes,id',
+            'target_class_id' => 'required|exists:school_classes,id',
+        ]);
+
+        Term::whereKey($validated['term_id'])
+            ->where('session_id', $validated['session_id'])
+            ->firstOrFail();
+        $targetClass = SchoolClass::findOrFail($validated['target_class_id']);
+
+        $updated = ReportCard::where('session_id', $validated['session_id'])
+            ->where('term_id', $validated['term_id'])
+            ->where('class_id', $validated['class_id'])
+            ->update(['class_name_snapshot' => $targetClass->display_name]);
+
+        return redirect()->route('admin.report-cards.reviews', [
+            'session_id' => $validated['session_id'],
+            'term_id' => $validated['term_id'],
+            'class_id' => $validated['class_id'],
+        ])->with('success', "Updated the displayed class name on {$updated} report card(s). Learner assignments, exams, and score records were not changed.");
     }
 
     public function earlyPrimaryLearners(Request $request)

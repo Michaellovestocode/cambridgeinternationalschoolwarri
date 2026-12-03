@@ -1093,8 +1093,9 @@ private function extractWordElementText($element): string
                 ExamAttempt::STATUS_REJECTED,
             ])
             ->with('user')
-            ->latest()
-            ->get();
+            ->get()
+            ->sortBy(fn (ExamAttempt $attempt) => $attempt->user?->name ?? '', SORT_NATURAL | SORT_FLAG_CASE)
+            ->values();
 
         // Calculate statistics
         $gradedAttempts = $attempts->where('status', ExamAttempt::STATUS_GRADED);

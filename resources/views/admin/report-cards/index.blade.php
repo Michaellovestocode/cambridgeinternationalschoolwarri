@@ -248,7 +248,7 @@
                     @forelse ($reportCards as $reportCard)
                         <tr class="border-t border-gray-200">
                             <td class="px-4 py-3 font-medium text-gray-900">{{ $reportCard->student->name }}</td>
-                            <td class="px-4 py-3">{{ $reportCard->class->display_name }}</td>
+                            <td class="px-4 py-3">{{ $reportCard->display_class_name ?? 'Class not assigned' }}</td>
                             <td class="px-4 py-3">{{ $reportCard->session->name }}</td>
                             <td class="px-4 py-3">{{ $reportCard->term->name }}</td>
                             <td class="px-4 py-3">

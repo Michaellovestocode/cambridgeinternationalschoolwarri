@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
 class ReportCard extends Model
 {
@@ -20,6 +21,9 @@ class ReportCard extends Model
         'session_id',
         'term_id',
         'class_id',
+        'class_name_snapshot',
+        'age_at_report',
+        'age_as_of',
         'subjects',
         'total_score',
         'average_score',
@@ -69,6 +73,8 @@ class ReportCard extends Model
         'class_teacher_signature_date' => 'date',
         'head_teacher_signature_date' => 'date',
         'next_term_begins' => 'date',
+        'age_at_report' => 'integer',
+        'age_as_of' => 'date',
         'grade_summary' => 'array',
         'affective_domain' => 'array',
         'psychomotor_skills' => 'array',
@@ -139,6 +145,43 @@ class ReportCard extends Model
         return \App\Models\Subject::getGrade($this->computed_average_score);
     }
 
+    public function getDisplayClassNameAttribute(): ?string
+    {
+        return $this->class_name_snapshot ?: $this->class?->display_name;
+    }
+
+    public function getAgeAtReportAttribute($value): ?int
+    {
+        if ($value !== null) {
+            return (int) $value;
+        }
+
+        $dateOfBirth = $this->student?->date_of_birth;
+        $asOfDate = $this->age_as_of ?: $this->term?->end_date ?: $this->created_at;
+
+        return $this->ageOnDate($dateOfBirth, $asOfDate);
+    }
+
+    private function ageOnDate($dateOfBirth, $asOfDate): ?int
+    {
+        if (! $dateOfBirth || ! $asOfDate) {
+            return null;
+        }
+
+        $birthDate = Carbon::parse($dateOfBirth);
+        $asOfDate = Carbon::parse($asOfDate);
+        if ($asOfDate->lt($birthDate)) {
+            return null;
+        }
+
+        $age = $asOfDate->year - $birthDate->year;
+        if ($asOfDate->format('md') < $birthDate->format('md')) {
+            $age--;
+        }
+
+        return max(0, $age);
+    }
+
     public static function studentSubjectScores($studentId, $sessionId, $termId)
     {
         return Score::where('student_id', $studentId)
@@ -156,9 +199,28 @@ class ReportCard extends Model
 
     public function applyGeneratedSummary(array $summary, array $attributes = []): void
     {
+        $isNew = ! $this->exists;
         $this->fill(array_merge($summary, $attributes));
 
-        if (! $this->exists) {
+        if ($isNew && ! $this->class_name_snapshot) {
+            $this->class_name_snapshot = SchoolClass::find($this->class_id)?->display_name;
+        }
+
+        if (! $this->age_as_of) {
+            $this->age_as_of = $this->term?->end_date ?? now()->toDateString();
+        }
+
+        if ($this->getRawOriginal('age_at_report') === null) {
+            $ageAtReport = $this->ageOnDate(
+                $this->student?->date_of_birth,
+                $this->age_as_of
+            );
+            if ($ageAtReport !== null) {
+                $this->age_at_report = $ageAtReport;
+            }
+        }
+
+        if ($isNew) {
             $this->fill([
                 'days_school_opened' => 0,
                 'days_present' => 0,

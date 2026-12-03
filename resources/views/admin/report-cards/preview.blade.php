@@ -129,7 +129,8 @@
             <h2 class="text-xl font-semibold text-gray-900">Student Summary</h2>
             <div class="space-y-2 text-sm">
                 <p><span class="font-semibold text-gray-700">Student:</span> {{ $reportCard->student->name }}</p>
-                <p><span class="font-semibold text-gray-700">Class:</span> {{ $reportCard->class->display_name }}</p>
+                <p><span class="font-semibold text-gray-700">Class:</span> {{ $reportCard->display_class_name ?? 'Class not assigned' }}</p>
+                <p><span class="font-semibold text-gray-700">Age at report:</span> {{ $reportCard->age_at_report !== null ? $reportCard->age_at_report . ' years' : 'N/A' }}</p>
                 <p><span class="font-semibold text-gray-700">Session:</span> {{ $reportCard->session->name }}</p>
                 <p><span class="font-semibold text-gray-700">Term:</span> {{ $reportCard->term->name }}</p>
                 <p><span class="font-semibold text-gray-700">Next Term Begins:</span> 

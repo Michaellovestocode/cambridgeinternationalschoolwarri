@@ -1088,7 +1088,7 @@
                 </tr>
                 <tr>
                     <td class="info-label">CLASS:</td>
-                    <td>{{ $reportCard->class->display_name }}</td>
+                    <td>{{ $reportCard->display_class_name ?? 'N/A' }}</td>
                     <td class="info-label">SESSION:</td>
                     <td>{{ $reportCard->session->name }}</td>
                     <td class="info-label">ADMISSION NO:</td>
@@ -1098,7 +1098,7 @@
                     <td class="info-label">D.O.B:</td>
                     <td>{{ $reportCard->student->date_of_birth ? $reportCard->student->date_of_birth->format('d-M-Y') : 'N/A' }}</td>
                     <td class="info-label">AGE:</td>
-                    <td>{{ $reportCard->student->age ?? 'N/A' }}yrs</td>
+                    <td>{{ $reportCard->age_at_report !== null ? $reportCard->age_at_report . 'yrs' : 'N/A' }}</td>
                     <td class="info-label">ATTENDANCE:</td>
                     <td>{{ $reportCard->days_present }}/{{ $reportCard->days_school_opened }} ({{ number_format($reportCard->attendance_percentage, 1) }}%)</td>
                 </tr>

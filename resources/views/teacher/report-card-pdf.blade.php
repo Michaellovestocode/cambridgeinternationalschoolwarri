@@ -135,7 +135,11 @@
         </div>
         <div class="info-row">
             <div class="info-label">Class:</div>
-            <div class="info-value">{{ $reportCard->class->name }}</div>
+            <div class="info-value">{{ $reportCard->display_class_name ?? 'Class not assigned' }}</div>
+        </div>
+        <div class="info-row">
+            <div class="info-label">Age at Report:</div>
+            <div class="info-value">{{ $reportCard->age_at_report !== null ? $reportCard->age_at_report . ' years' : 'N/A' }}</div>
         </div>
         <div class="info-row">
             <div class="info-label">Date Generated:</div>
