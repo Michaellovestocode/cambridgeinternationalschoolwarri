@@ -540,7 +540,7 @@
 
             <div class="mobile-menu-actions-wrap rounded-2xl bg-slate-950 p-2.5 shadow-xl">
                 <div class="grid grid-cols-2 gap-2">
-                    <a href="{{ route('blog.index') }}" class="mobile-menu-action border border-amber-300/40 bg-gradient-to-r from-amber-300 to-orange-400 font-black text-slate-950 shadow-lg hover:from-amber-200 hover:to-orange-300">Read the Blog <span aria-hidden="true">↗</span></a>
+                    <a href="{{ route('blog.index') }}" class="mobile-menu-action border border-amber-300/40 bg-gradient-to-r from-amber-300 to-orange-400 font-black text-slate-950 shadow-lg hover:from-amber-200 hover:to-orange-300">Blog <span aria-hidden="true">↗</span></a>
                     <a href="{{ route('apply.create') }}" class="mobile-menu-action bg-amber-400 text-slate-950 hover:bg-amber-300">Apply</a>
                     <a href="/login" class="mobile-menu-action bg-blue-600 text-white hover:bg-blue-500">Login</a>
                     <a href="{{ route('feedback.create') }}" class="mobile-menu-action bg-teal-500 text-white hover:bg-teal-400">Feedback</a>
@@ -573,7 +573,7 @@
                 <a href="#programs" class="nav-link text-gray-700 hover:text-blue-600 font-semibold transition text-sm">Programs</a>
                 <a href="#about"    class="nav-link text-gray-700 hover:text-blue-600 font-semibold transition text-sm">About</a>
                 <a href="#news"     class="nav-link text-gray-700 hover:text-blue-600 font-semibold transition text-sm">News</a>
-                <a href="{{ route('blog.index') }}" class="nav-blog-link rounded-full border border-amber-200 bg-gradient-to-r from-amber-50 to-orange-100 px-4 py-2 text-amber-900 font-extrabold shadow-sm transition hover:-translate-y-0.5 hover:border-orange-300 hover:shadow-md text-sm">Blog <span aria-hidden="true">↗</span></a>
+                <a href="{{ route('blog.index') }}" class="nav-blog-link whitespace-nowrap border-b-2 border-amber-400 text-amber-800 font-extrabold transition hover:border-orange-500 hover:text-orange-700 text-sm">Blog</a>
                 <a href="#gallery"  class="nav-link text-gray-700 hover:text-blue-600 font-semibold transition text-sm">Gallery</a>
                 <a href="#faq"      class="nav-link text-gray-700 hover:text-blue-600 font-semibold transition text-sm">FAQ</a>
                 <a href="#contact"  class="nav-link text-gray-700 hover:text-blue-600 font-semibold transition text-sm">Contact</a>
@@ -581,11 +581,11 @@
             </div>
 
             <div class="flex items-center space-x-4">
-                <a href="{{ route('school-visits.create') }}" class="bg-white border-2 border-blue-100 text-blue-700 px-4 sm:px-6 py-2.5 rounded-full font-bold hover:border-blue-500 hover:bg-blue-50 transition text-sm sm:text-base"><span class="hidden sm:inline">Book a Visit</span><span class="sm:hidden">Visit</span></a>
-                <a href="{{ route('apply.create') }}" class="hidden sm:block bg-gradient-to-r from-amber-400 to-orange-500 text-gray-900 px-6 py-2.5 rounded-full font-bold hover:shadow-xl transition transform hover:scale-105">
+                <a href="{{ route('school-visits.create') }}" class="shrink-0 whitespace-nowrap bg-white border-2 border-blue-100 text-blue-700 px-4 sm:px-6 py-2.5 rounded-full font-bold hover:border-blue-500 hover:bg-blue-50 transition text-sm sm:text-base"><span class="hidden sm:inline">Book a Visit</span><span class="sm:hidden">Visit</span></a>
+                <a href="{{ route('apply.create') }}" class="hidden sm:block shrink-0 whitespace-nowrap bg-gradient-to-r from-amber-400 to-orange-500 text-gray-900 px-6 py-2.5 rounded-full font-bold hover:shadow-xl transition transform hover:scale-105">
                     Apply Now
                 </a>
-                <a href="/login" class="hidden sm:block bg-gradient-to-r from-blue-600 to-green-600 text-white px-6 py-2.5 rounded-full font-bold hover:shadow-xl transition transform hover:scale-105">
+                <a href="/login" class="hidden sm:block shrink-0 whitespace-nowrap bg-gradient-to-r from-blue-600 to-green-600 text-white px-6 py-2.5 rounded-full font-bold hover:shadow-xl transition transform hover:scale-105">
                     Login
                 </a>
                 <button id="mobileMenuButton" onclick="toggleMenu()" class="mobile-menu-toggle lg:hidden rounded-full border border-blue-100 bg-white p-2.5 shadow-sm" aria-label="Open menu">
