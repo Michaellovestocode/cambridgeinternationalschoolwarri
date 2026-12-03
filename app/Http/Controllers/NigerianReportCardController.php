@@ -307,6 +307,11 @@ class NigerianReportCardController extends Controller
         $selectedStudent = $selectedStudentId
             ? User::with('class')->where('role', 'student')->findOrFail($selectedStudentId)
             : null;
+        $isHistoricalReadOnly = $user->isTeacher() && (
+            ! $activeSession || ! $activeTerm
+            || (int) $selectedSessionId !== (int) $activeSession->id
+            || (int) $selectedTermId !== (int) $activeTerm->id
+        );
 
         if ($selectedStudent) {
             $this->authorizeClassAccess($selectedStudent->class_id);
@@ -344,7 +349,8 @@ class NigerianReportCardController extends Controller
             'selectedClass',
             'selectedStudent',
             'subjects',
-            'scores'
+            'scores',
+            'isHistoricalReadOnly'
         ));
     }
 

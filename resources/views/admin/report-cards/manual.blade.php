@@ -100,6 +100,12 @@
             <input type="hidden" name="class_id" value="{{ $selectedClass->id }}">
             <input type="hidden" name="student_id" value="{{ $selectedStudent->id }}">
 
+            @if($isHistoricalReadOnly)
+                <div role="status" class="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm leading-6 text-blue-900">
+                    You are viewing a previous session or term. These scores are read-only for teachers. Select the active session and term to enter or change scores.
+                </div>
+            @endif
+
             <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                 <div class="flex items-center gap-3">
                     @if($selectedStudent->photo)
@@ -164,21 +170,24 @@
                                         <input type="number" name="scores[{{ $index }}][ca1]" value="{{ $ca1 }}"
                                                min="0" max="30" step="0.5"
                                                data-label="CA1"
-                                               class="score-input w-24 border border-gray-300 rounded-lg px-3 py-2 text-center">
+                                               {{ $isHistoricalReadOnly ? 'disabled' : '' }}
+                                               class="score-input w-24 border border-gray-300 rounded-lg px-3 py-2 text-center {{ $isHistoricalReadOnly ? 'bg-gray-100 text-gray-600' : '' }}">
                                         <p class="score-error mt-1 hidden text-xs font-semibold text-red-600"></p>
                                     </td>
                                     <td class="px-4 py-3">
                                         <input type="number" name="scores[{{ $index }}][ca2]" value="{{ $ca2 }}"
                                                min="0" max="10" step="0.5"
                                                data-label="CA2"
-                                               class="score-input w-24 border border-gray-300 rounded-lg px-3 py-2 text-center">
+                                               {{ $isHistoricalReadOnly ? 'disabled' : '' }}
+                                               class="score-input w-24 border border-gray-300 rounded-lg px-3 py-2 text-center {{ $isHistoricalReadOnly ? 'bg-gray-100 text-gray-600' : '' }}">
                                         <p class="score-error mt-1 hidden text-xs font-semibold text-red-600"></p>
                                     </td>
                                     <td class="px-4 py-3">
                                         <input type="number" name="scores[{{ $index }}][exam]" value="{{ $exam }}"
                                                min="0" max="60" step="0.5"
                                                data-label="Exam"
-                                               class="score-input w-24 border border-gray-300 rounded-lg px-3 py-2 text-center">
+                                               {{ $isHistoricalReadOnly ? 'disabled' : '' }}
+                                               class="score-input w-24 border border-gray-300 rounded-lg px-3 py-2 text-center {{ $isHistoricalReadOnly ? 'bg-gray-100 text-gray-600' : '' }}">
                                         <p class="score-error mt-1 hidden text-xs font-semibold text-red-600"></p>
                                     </td>
                                     <td class="px-4 py-3 text-center font-semibold text-gray-900">
@@ -193,6 +202,7 @@
                     </table>
                 </div>
 
+                @if(! $isHistoricalReadOnly)
                 <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pt-4 border-t border-gray-200">
                     <p class="text-sm text-gray-600">
                         Saving here creates normal score records, then opens the regular report-card preview for attendance and remarks.
@@ -202,6 +212,7 @@
                         Save Scores & Generate Report Card
                     </button>
                 </div>
+                @endif
             @endif
         </form>
     @endif
