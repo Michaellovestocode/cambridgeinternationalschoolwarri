@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 
 class Term extends Model
 {
@@ -51,18 +52,24 @@ class Term extends Model
     // Methods
     public static function getActive()
     {
-        return self::where('is_active', true)->first();
+        $query = self::where('is_active', true);
+        $activeSession = Session::getActive();
+
+        if ($activeSession) {
+            $query->where('session_id', $activeSession->id);
+        }
+
+        return $query->first();
     }
 
     public function activate()
     {
-        // Deactivate all other terms in this session
-        self::where('session_id', $this->session_id)
-            ->where('id', '!=', $this->id)
-            ->update(['is_active' => false]);
-        
-        // Activate this term
-        $this->update(['is_active' => true]);
+        DB::transaction(function () {
+            Session::where('id', '!=', $this->session_id)->update(['is_active' => false]);
+            Session::whereKey($this->session_id)->update(['is_active' => true]);
+            self::where('id', '!=', $this->id)->update(['is_active' => false]);
+            $this->update(['is_active' => true]);
+        });
     }
 
     public function getFullNameAttribute()

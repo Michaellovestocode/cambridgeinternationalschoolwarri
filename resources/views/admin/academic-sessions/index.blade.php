@@ -197,14 +197,14 @@
                                 @endif
                             </td>
                             <td class="px-4 py-3">
-                                @if($term->is_active)
+                                @if($term->is_active && $term->session?->is_active)
                                     <span class="px-3 py-1 rounded-full text-xs bg-green-100 text-green-800">Active</span>
                                 @else
                                     <span class="px-3 py-1 rounded-full text-xs bg-gray-100 text-gray-800">Inactive</span>
                                 @endif
                             </td>
                             <td class="px-4 py-3 text-right">
-                                @if(!$term->is_active)
+                                @if(!$term->is_active || !$term->session?->is_active)
                                     <form method="POST" action="{{ route('admin.terms.activate', $term->id) }}" class="inline">
                                         @csrf
                                         @method('PUT')
