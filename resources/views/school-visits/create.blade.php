@@ -3,14 +3,59 @@
 @section('title', 'Book a School Visit | Cambridge International School')
 
 @section('content')
-<div class="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
-    <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <a href="{{ url('/') }}" class="inline-flex min-h-11 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-700 shadow-sm transition hover:border-blue-300 hover:text-blue-700">
-            <span aria-hidden="true">←</span> Back to home
-        </a>
-        <a href="{{ route('apply.create') }}" class="inline-flex min-h-11 items-center justify-center rounded-full bg-gradient-to-r from-amber-400 to-orange-500 px-5 py-2 text-sm font-extrabold text-slate-950 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">Apply Now</a>
+<div class="relative left-1/2 -mt-8 w-screen -translate-x-1/2">
+    <header class="sticky top-0 z-50 border-t-4 border-yellow-400 bg-white/95 shadow-md backdrop-blur">
+        <nav aria-label="Main navigation" class="mx-auto flex min-h-[5.5rem] max-w-[1800px] items-center justify-between gap-2 px-3 py-3 sm:gap-3 sm:px-6 2xl:px-8">
+            <a href="{{ url('/#home') }}" class="flex shrink-0 items-center gap-3" aria-label="Cambridge International School home">
+                <img src="{{ asset('images/schoollogo.jpg') }}" alt="Cambridge International School crest" class="h-10 w-10 rounded-2xl object-cover shadow-md sm:h-14 sm:w-14">
+                <span class="leading-tight"><span class="block whitespace-nowrap text-lg font-black text-slate-950 sm:text-2xl">Cambridge</span><span class="block whitespace-nowrap text-[10px] font-semibold text-slate-600 sm:text-sm">International School</span></span>
+            </a>
+
+            <div class="hidden items-center gap-4 2xl:flex">
+                <a href="{{ url('/#home') }}" class="whitespace-nowrap text-sm font-semibold text-slate-700 transition hover:text-blue-700">Home</a>
+                <a href="{{ url('/#programs') }}" class="whitespace-nowrap text-sm font-semibold text-slate-700 transition hover:text-blue-700">Programs</a>
+                <a href="{{ url('/#about') }}" class="whitespace-nowrap text-sm font-semibold text-slate-700 transition hover:text-blue-700">About</a>
+                <a href="{{ url('/#news') }}" class="whitespace-nowrap text-sm font-semibold text-slate-700 transition hover:text-blue-700">News</a>
+                <a href="{{ route('blog.index') }}" class="whitespace-nowrap border-b-2 border-amber-400 text-sm font-extrabold text-amber-800 transition hover:border-orange-500 hover:text-orange-700">Blog</a>
+                <a href="{{ url('/#gallery') }}" class="whitespace-nowrap text-sm font-semibold text-slate-700 transition hover:text-blue-700">Gallery</a>
+                <a href="{{ url('/#faq') }}" class="whitespace-nowrap text-sm font-semibold text-slate-700 transition hover:text-blue-700">FAQ</a>
+                <a href="{{ url('/#contact') }}" class="whitespace-nowrap text-sm font-semibold text-slate-700 transition hover:text-blue-700">Contact</a>
+                <a href="{{ route('feedback.create') }}" class="whitespace-nowrap text-sm font-semibold text-slate-700 transition hover:text-blue-700">Feedback</a>
+            </div>
+
+            <div class="flex shrink-0 items-center gap-2 sm:gap-3">
+                <a href="#visit-form-heading" class="whitespace-nowrap rounded-full border-2 border-blue-100 px-2.5 py-2 text-xs font-bold text-blue-700 transition hover:border-blue-500 hover:bg-blue-50 sm:px-5 sm:py-2.5 sm:text-base"><span class="sm:hidden">Visit</span><span class="hidden sm:inline">Book a Visit</span></a>
+                <a href="{{ route('apply.create') }}" class="hidden whitespace-nowrap rounded-full bg-gradient-to-r from-amber-400 to-orange-500 px-5 py-2.5 font-bold text-slate-950 transition hover:shadow-lg xl:inline-flex">Apply Now</a>
+                <a href="{{ route('login') }}" class="hidden whitespace-nowrap rounded-full bg-gradient-to-r from-blue-600 to-emerald-600 px-5 py-2.5 font-bold text-white transition hover:shadow-lg xl:inline-flex">Login</a>
+                <button id="visitMenuButton" type="button" aria-label="Open navigation menu" aria-controls="visitMobileMenu" aria-expanded="false" onclick="toggleVisitMenu()" class="grid h-10 w-10 place-items-center rounded-full border border-blue-100 bg-white text-slate-800 shadow-sm sm:h-11 sm:w-11 2xl:hidden">
+                    <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                </button>
+            </div>
+        </nav>
+    </header>
+
+    <div id="visitMobileMenu" class="fixed inset-0 z-[60] hidden bg-slate-950/50 p-3 pt-20 backdrop-blur-sm 2xl:hidden" onclick="if(event.target.id==='visitMobileMenu')toggleVisitMenu(false)">
+        <div class="mx-auto flex max-h-[calc(100vh-6rem)] max-w-lg flex-col overflow-y-auto rounded-3xl bg-white p-5 shadow-2xl">
+            <div class="mb-3 flex items-center justify-between"><p class="text-xs font-black uppercase tracking-[.18em] text-slate-500">Explore Cambridge</p><button type="button" onclick="toggleVisitMenu(false)" aria-label="Close navigation menu" class="grid h-10 w-10 place-items-center rounded-full bg-slate-100 text-2xl text-slate-700">&times;</button></div>
+            <div class="grid gap-2">
+                <a href="{{ url('/#home') }}" onclick="toggleVisitMenu(false)" class="rounded-xl px-4 py-3 font-bold text-slate-800 hover:bg-blue-50">Home</a>
+                <a href="{{ url('/#programs') }}" onclick="toggleVisitMenu(false)" class="rounded-xl px-4 py-3 font-bold text-slate-800 hover:bg-blue-50">Programs</a>
+                <a href="{{ url('/#about') }}" onclick="toggleVisitMenu(false)" class="rounded-xl px-4 py-3 font-bold text-slate-800 hover:bg-blue-50">About</a>
+                <a href="{{ url('/#news') }}" onclick="toggleVisitMenu(false)" class="rounded-xl px-4 py-3 font-bold text-slate-800 hover:bg-blue-50">News</a>
+                <a href="{{ route('blog.index') }}" onclick="toggleVisitMenu(false)" class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 font-extrabold text-amber-900 hover:bg-amber-100">Blog <span aria-hidden="true">↗</span></a>
+                <a href="{{ url('/#gallery') }}" onclick="toggleVisitMenu(false)" class="rounded-xl px-4 py-3 font-bold text-slate-800 hover:bg-blue-50">Gallery</a>
+                <a href="{{ url('/#faq') }}" onclick="toggleVisitMenu(false)" class="rounded-xl px-4 py-3 font-bold text-slate-800 hover:bg-blue-50">FAQ</a>
+                <a href="{{ url('/#contact') }}" onclick="toggleVisitMenu(false)" class="rounded-xl px-4 py-3 font-bold text-slate-800 hover:bg-blue-50">Contact</a>
+                <a href="{{ route('feedback.create') }}" onclick="toggleVisitMenu(false)" class="rounded-xl px-4 py-3 font-bold text-slate-800 hover:bg-blue-50">Feedback</a>
+            </div>
+            <div class="mt-4 grid grid-cols-2 gap-2 border-t border-slate-100 pt-4 xl:hidden">
+                <a href="{{ route('apply.create') }}" class="rounded-xl bg-amber-400 px-4 py-3 text-center font-extrabold text-slate-950">Apply Now</a>
+                <a href="{{ route('login') }}" class="rounded-xl bg-blue-700 px-4 py-3 text-center font-extrabold text-white">Login</a>
+            </div>
+        </div>
     </div>
 
+    <div class="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
     <div class="overflow-hidden rounded-[1.75rem] border border-white/80 bg-white/95 shadow-xl shadow-slate-900/10">
         <div class="grid lg:grid-cols-[.85fr_1.15fr]">
             <section class="bg-gradient-to-br from-blue-950 via-blue-900 to-emerald-900 p-6 text-white sm:p-9 lg:p-11">
@@ -57,5 +102,21 @@
             </section>
         </div>
     </div>
+    </div>
 </div>
+<script>
+    function toggleVisitMenu(forceOpen = null) {
+        const menu = document.getElementById('visitMobileMenu');
+        const button = document.getElementById('visitMenuButton');
+        if (!menu) return;
+        const shouldOpen = forceOpen === null ? menu.classList.contains('hidden') : forceOpen;
+        menu.classList.toggle('hidden', !shouldOpen);
+        button?.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+        button?.setAttribute('aria-label', shouldOpen ? 'Close navigation menu' : 'Open navigation menu');
+        document.body.classList.toggle('overflow-hidden', shouldOpen);
+    }
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') toggleVisitMenu(false);
+    });
+</script>
 @endsection
