@@ -106,11 +106,11 @@
                     <tr>
                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">#</th>
                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Student Name</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Score</th>
                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Registration</th>
                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Class</th>
                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Submitted</th>
                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Score</th>
                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
                     </tr>
                 </thead>
@@ -120,6 +120,15 @@
                         <td class="px-6 py-4 whitespace-nowrap text-sm">{{ $index + 1 }}</td>
                         <td class="px-6 py-4 whitespace-nowrap">
                             <div class="font-medium text-gray-900">{{ $attempt->user->name }}</div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            @if($attempt->total_score !== null)
+                                <span class="font-semibold {{ $attempt->total_score >= $exam->pass_mark ? 'text-green-600' : 'text-red-600' }}">
+                                    {{ $attempt->total_score }}/{{ $exam->total_marks }}
+                                </span>
+                            @else
+                                <span class="text-gray-400">-</span>
+                            @endif
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
                             {{ $attempt->user->registration_number }}
@@ -139,15 +148,6 @@
                                 <span class="px-2 py-1 text-xs bg-red-100 text-red-800 rounded-full">Rejected - Retake Allowed</span>
                             @else
                                 <span class="px-2 py-1 text-xs bg-gray-100 text-gray-800 rounded-full">In Progress</span>
-                            @endif
-                        </td>
-                        <td class="px-6 py-4 whitespace-nowrap">
-                            @if($attempt->total_score !== null)
-                                <span class="font-semibold {{ $attempt->total_score >= $exam->pass_mark ? 'text-green-600' : 'text-red-600' }}">
-                                    {{ $attempt->total_score }}/{{ $exam->total_marks }}
-                                </span>
-                            @else
-                                <span class="text-gray-400">-</span>
                             @endif
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap text-sm">
