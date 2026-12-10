@@ -253,6 +253,44 @@
                         This learner does not have a report card submitted for this session and term.
                     </p>
                 @endif
+
+                @if($canGrantHistoricalAccess && $selectedSession && $selectedTerm && $selectedClass && $historicalGrantTeachers->isNotEmpty())
+                    <details class="mt-4 rounded-lg border border-indigo-200 bg-indigo-50 p-4">
+                        <summary class="cursor-pointer font-semibold text-indigo-950">Allow a teacher to enter this learner’s report for this period</summary>
+                        <form method="POST" action="{{ route('admin.report-cards.historical-grants.store') }}" class="mt-4 grid gap-3 md:grid-cols-2">
+                            @csrf
+                            <input type="hidden" name="student_id" value="{{ $row->learner->id }}">
+                            <input type="hidden" name="class_id" value="{{ $selectedClass->id }}">
+                            <input type="hidden" name="session_id" value="{{ $selectedSession->id }}">
+                            <input type="hidden" name="term_id" value="{{ $selectedTerm->id }}">
+                            <div>
+                                <label class="mb-1 block text-sm font-medium text-indigo-950">Teacher</label>
+                                <select name="teacher_id" required class="w-full rounded-lg border border-indigo-200 bg-white px-3 py-2.5">
+                                    <option value="">Choose teacher</option>
+                                    @foreach($historicalGrantTeachers as $teacher)
+                                        <option value="{{ $teacher->id }}">{{ $teacher->name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div>
+                                <label class="mb-1 block text-sm font-medium text-indigo-950">Access expires</label>
+                                <select name="expires_in_hours" required class="w-full rounded-lg border border-indigo-200 bg-white px-3 py-2.5">
+                                    <option value="24">After 24 hours</option>
+                                    <option value="72">After 3 days</option>
+                                    <option value="168" selected>After 7 days</option>
+                                </select>
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="mb-1 block text-sm font-medium text-indigo-950">Reason for access</label>
+                                <input name="reason" required maxlength="500" class="w-full rounded-lg border border-indigo-200 bg-white px-3 py-2.5" placeholder="For example: submit the missing report card for this learner">
+                            </div>
+                            <div class="md:col-span-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                                <p class="text-xs leading-5 text-indigo-900">Access is limited to this learner, class, session, and term. The teacher can enter scores and submit the report for normal review.</p>
+                                <button type="submit" class="shrink-0 rounded-lg bg-indigo-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-800">Grant temporary access</button>
+                            </div>
+                        </form>
+                    </details>
+                @endif
             </div>
         @empty
             <div class="bg-white rounded-xl shadow p-10 text-center text-gray-500">

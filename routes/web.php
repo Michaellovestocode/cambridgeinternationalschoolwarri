@@ -239,6 +239,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/admin/report-cards/class-score-entry', [NigerianReportCardController::class, 'earlyPrimaryLearners'])->name('admin.report-cards.class-score-entry');
         Route::get('/admin/report-cards/manual', [NigerianReportCardController::class, 'manual'])->name('admin.report-cards.manual');
         Route::post('/admin/report-cards/manual', [NigerianReportCardController::class, 'storeManual'])->name('admin.report-cards.manual.store');
+        Route::get('/admin/report-cards/historical-grants/{grant}/edit', [NigerianReportCardController::class, 'editGrantedHistoricalReport'])->name('admin.report-cards.historical-grants.edit');
+        Route::post('/admin/report-cards/historical-grants', [NigerianReportCardController::class, 'grantHistoricalReportAccess'])->name('admin.report-cards.historical-grants.store');
+        Route::delete('/admin/report-cards/historical-grants/{grant}', [NigerianReportCardController::class, 'revokeHistoricalReportAccess'])->name('admin.report-cards.historical-grants.revoke');
         Route::get('/admin/report-cards/generate/{student}', [NigerianReportCardController::class, 'generate'])->name('admin.report-cards.generate');
         Route::get('/admin/report-cards/{id}/preview', [NigerianReportCardController::class, 'preview'])->name('admin.report-cards.preview');
         Route::get('/admin/report-cards/{id}/visual-preview', [NigerianReportCardController::class, 'visualPreview'])->name('admin.report-cards.visual-preview');

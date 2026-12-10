@@ -6,7 +6,7 @@
 <div class="max-w-7xl mx-auto space-y-8">
     <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
-            <h1 class="text-3xl font-bold text-gray-900">Manual Report Card Builder</h1>
+            <h1 class="text-3xl font-bold text-gray-900">{{ $historicalGrant ? 'Granted Historical Report Entry' : 'Manual Report Card Builder' }}</h1>
             <p class="text-gray-600 mt-1">
                 Enter CA1, CA2, or exam scores as they become available. The normal report card PDF layout remains unchanged.
             </p>
@@ -39,6 +39,13 @@
         </div>
     @endif
 
+    @if($historicalGrant)
+        <div class="rounded-xl border border-indigo-200 bg-indigo-50 p-5 text-indigo-950">
+            <p class="font-semibold">Temporary access granted by {{ $historicalGrant->grantor?->name ?? 'an administrator' }}</p>
+            <p class="mt-1 text-sm">{{ $selectedStudent->name }} · {{ $selectedClass->display_name }} · {{ $selectedSession->name }} · {{ $selectedTerm->name }}</p>
+            <p class="mt-1 text-sm">Reason: {{ $historicalGrant->reason }}. Access expires {{ $historicalGrant->expires_at->format('d M Y, H:i') }}.</p>
+        </div>
+    @else
     <div class="bg-white rounded-xl shadow p-6">
         <h2 class="text-xl font-semibold text-gray-900 mb-4">Choose Report Card</h2>
         <form method="GET" action="{{ route('admin.report-cards.manual') }}" class="grid lg:grid-cols-4 gap-4">
@@ -91,6 +98,7 @@
             </div>
         </form>
     </div>
+    @endif
 
     @if ($selectedClass && $selectedStudent && $selectedSession && $selectedTerm)
         <form method="POST" action="{{ route('admin.report-cards.manual.store') }}" id="manual-score-form" class="bg-white rounded-xl shadow p-6 space-y-6">
@@ -99,6 +107,9 @@
             <input type="hidden" name="term_id" value="{{ $selectedTerm->id }}">
             <input type="hidden" name="class_id" value="{{ $selectedClass->id }}">
             <input type="hidden" name="student_id" value="{{ $selectedStudent->id }}">
+            @if($historicalGrant)
+                <input type="hidden" name="historical_grant_id" value="{{ $historicalGrant->id }}">
+            @endif
 
             @if($isHistoricalReadOnly)
                 <div role="status" class="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm leading-6 text-blue-900">

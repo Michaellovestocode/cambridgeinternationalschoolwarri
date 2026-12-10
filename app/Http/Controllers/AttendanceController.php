@@ -19,7 +19,7 @@ use App\Jobs\SendParentAttendanceSms;
 
 class AttendanceController extends Controller
 {
-    private const STAFF_RESUMPTION_TIME = '07:15';
+    private const STAFF_RESUMPTION_TIME = '07:20';
     private const STUDENT_RESUMPTION_TIME = '08:00';
     private const STAFF_CLOSING_TIME = '16:00';
     private const STUDENT_CLOSING_TIME = '15:00';

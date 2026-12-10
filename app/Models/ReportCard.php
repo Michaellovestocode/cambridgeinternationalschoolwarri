@@ -179,7 +179,7 @@ class ReportCard extends Model
             $age--;
         }
 
-        return max(0, $age);
+        return $age >= 0 && $age <= 120 ? $age : null;
     }
 
     public static function studentSubjectScores($studentId, $sessionId, $termId)

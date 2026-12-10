@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ReportCard;
+use App\Models\ReportCardHistoricalEditGrant;
 use App\Models\Score;
 use App\Models\Session;
 use App\Models\Term;
@@ -100,6 +101,11 @@ class NigerianReportCardController extends Controller
             || ($activeSession && $activeTerm
                 && (int) $selectedSessionId === (int) $activeSession->id
                 && (int) $selectedTermId === (int) $activeTerm->id);
+        $historicalEditGrants = ReportCardHistoricalEditGrant::with(['student', 'session', 'term', 'schoolClass', 'grantor'])
+            ->active()
+            ->when($user->isTeacher(), fn ($query) => $query->where('teacher_id', $user->id))
+            ->latest()
+            ->get();
 
         return view('admin.report-cards.index', compact(
             'reportCards',
@@ -112,7 +118,8 @@ class NigerianReportCardController extends Controller
             'selectedSession',
             'selectedTerm',
             'selectedClass',
-            'canManageSelectedTerm'
+            'canManageSelectedTerm',
+            'historicalEditGrants'
         ));
     }
 
@@ -218,11 +225,18 @@ class NigerianReportCardController extends Controller
         $selectedSession = $sessions->firstWhere('id', (int) $selectedSessionId);
         $selectedTerm = $terms->firstWhere('id', (int) $selectedTermId);
         $selectedClass = $selectedClassId ? $reviewClasses->firstWhere('id', $selectedClassId) : null;
+        $canGrantHistoricalAccess = auth()->user()->isAdmin()
+            && (! $activeSession || ! $activeTerm
+                || (int) $selectedSessionId !== (int) $activeSession->id
+                || (int) $selectedTermId !== (int) $activeTerm->id);
         $classCorrectionOptions = auth()->user()->isAdmin()
             ? SchoolClass::orderBy('name')->get()
             : collect();
+        $historicalGrantTeachers = auth()->user()->isAdmin()
+            ? User::where('role', 'teacher')->orderBy('name')->get()
+            : collect();
 
-        return view('admin.report-cards.reviews', compact('reportCards', 'sessions', 'terms', 'selectedSession', 'selectedTerm', 'reviewClasses', 'selectedClass', 'reviewRows', 'selectedClassLearners', 'classCorrectionOptions'));
+        return view('admin.report-cards.reviews', compact('reportCards', 'sessions', 'terms', 'selectedSession', 'selectedTerm', 'reviewClasses', 'selectedClass', 'reviewRows', 'selectedClassLearners', 'classCorrectionOptions', 'historicalGrantTeachers', 'canGrantHistoricalAccess'));
     }
 
     public function bulkUpdateClassNameSnapshot(Request $request)
@@ -301,6 +315,7 @@ class NigerianReportCardController extends Controller
         $selectedTermId = $request->input('term_id', $activeTerm?->id);
         $selectedClassId = $request->input('class_id');
         $selectedStudentId = $request->input('student_id');
+        $historicalGrant = null;
         $reviewClassIds = $this->reviewerClassIdsFor($user);
 
         if ($selectedStudentId && !$selectedClassId) {
@@ -381,19 +396,123 @@ class NigerianReportCardController extends Controller
             'selectedStudent',
             'subjects',
             'scores',
-            'isHistoricalReadOnly'
+            'isHistoricalReadOnly',
+            'historicalGrant'
         ));
+    }
+
+    public function editGrantedHistoricalReport($grantId)
+    {
+        $grant = $this->activeHistoricalGrantQuery()->findOrFail($grantId);
+        abort_unless(auth()->user()->isTeacher() && (int) $grant->teacher_id === (int) auth()->id(), 404);
+
+        $grant->load(['student.class', 'schoolClass', 'session', 'term', 'grantor']);
+        $classes = collect([$grant->schoolClass]);
+        $students = collect([$grant->student]);
+        $sessions = collect([$grant->session]);
+        $terms = collect([$grant->term]);
+        $selectedSession = $grant->session;
+        $selectedTerm = $grant->term;
+        $selectedClass = $grant->schoolClass;
+        $selectedStudent = $grant->student;
+        $scoreRows = Score::with('subject')
+            ->where('student_id', $grant->student_id)
+            ->where('session_id', $grant->session_id)
+            ->where('term_id', $grant->term_id)
+            ->get();
+        $subjects = $this->subjectsForManualReportClass($selectedClass)
+            ->merge($scoreRows->pluck('subject')->filter())
+            ->unique('id')
+            ->sortBy('name')
+            ->values();
+        $scores = $scoreRows->keyBy('subject_id');
+        $isHistoricalReadOnly = false;
+        $historicalGrant = $grant;
+
+        return view('admin.report-cards.manual', compact(
+            'classes', 'students', 'sessions', 'terms', 'selectedSession', 'selectedTerm',
+            'selectedClass', 'selectedStudent', 'subjects', 'scores', 'isHistoricalReadOnly', 'historicalGrant'
+        ));
+    }
+
+    public function grantHistoricalReportAccess(Request $request)
+    {
+        abort_unless(auth()->user()->isAdmin(), 403, 'Only admins can grant historical report-card access.');
+
+        $validated = $request->validate([
+            'teacher_id' => 'required|exists:users,id',
+            'student_id' => 'required|exists:users,id',
+            'class_id' => 'required|exists:school_classes,id',
+            'session_id' => 'required|exists:academic_sessions,id',
+            'term_id' => 'required|exists:terms,id',
+            'reason' => 'required|string|max:500',
+            'expires_in_hours' => 'required|integer|in:24,72,168',
+        ]);
+
+        abort_unless(User::whereKey($validated['teacher_id'])->where('role', 'teacher')->exists(), 422, 'Choose a teacher account.');
+        abort_unless(User::whereKey($validated['student_id'])->where('role', 'student')->exists(), 422, 'Choose a learner account.');
+        $term = Term::whereKey($validated['term_id'])->where('session_id', $validated['session_id'])->firstOrFail();
+        $activeSession = Session::getActive();
+        $activeTerm = Term::getActive();
+        abort_unless(
+            ! $activeSession || ! $activeTerm
+            || (int) $activeSession->id !== (int) $validated['session_id']
+            || (int) $activeTerm->id !== (int) $term->id,
+            422,
+            'Temporary historical access is only for a past session or term.'
+        );
+
+        DB::transaction(function () use ($validated, $term): void {
+            ReportCardHistoricalEditGrant::active()
+                ->where('teacher_id', $validated['teacher_id'])
+                ->where('student_id', $validated['student_id'])
+                ->where('class_id', $validated['class_id'])
+                ->where('session_id', $validated['session_id'])
+                ->where('term_id', $validated['term_id'])
+                ->update(['revoked_at' => now(), 'revoked_by' => auth()->id()]);
+
+            ReportCardHistoricalEditGrant::create([
+                'teacher_id' => $validated['teacher_id'],
+                'student_id' => $validated['student_id'],
+                'class_id' => $validated['class_id'],
+                'session_id' => $validated['session_id'],
+                'term_id' => $term->id,
+                'granted_by' => auth()->id(),
+                'reason' => $validated['reason'],
+                'expires_at' => now()->addHours((int) $validated['expires_in_hours']),
+            ]);
+        });
+
+        return redirect()->route('admin.report-cards.reviews', [
+            'session_id' => $validated['session_id'],
+            'term_id' => $validated['term_id'],
+            'class_id' => $validated['class_id'],
+        ])->with('success', 'Temporary historical report-card access granted to the selected teacher.');
+    }
+
+    public function revokeHistoricalReportAccess($grantId)
+    {
+        abort_unless(auth()->user()->isAdmin(), 403, 'Only admins can revoke historical report-card access.');
+        $grant = ReportCardHistoricalEditGrant::whereKey($grantId)->firstOrFail();
+        $grant->update(['revoked_at' => now(), 'revoked_by' => auth()->id()]);
+
+        return redirect()->route('admin.report-cards')->with('success', 'Historical report-card access revoked.');
     }
 
     public function storeManual(Request $request)
     {
-        $this->authorizeReportCardManagement();
+        if ($request->filled('historical_grant_id')) {
+            abort_unless(auth()->user()->isTeacher(), 403);
+        } else {
+            $this->authorizeReportCardManagement();
+        }
 
         $validated = $request->validate([
             'student_id' => 'required|exists:users,id',
             'class_id' => 'required|exists:school_classes,id',
             'session_id' => 'required|exists:academic_sessions,id',
             'term_id' => 'required|exists:terms,id',
+            'historical_grant_id' => 'nullable|integer',
             'scores' => 'required|array',
             'scores.*.subject_id' => 'required|exists:subjects,id',
             'scores.*.ca1' => 'nullable|numeric|min:0|max:30',
@@ -401,16 +520,50 @@ class NigerianReportCardController extends Controller
             'scores.*.exam' => 'nullable|numeric|min:0|max:60',
         ]);
 
-        $this->assertTeacherCanManageTerm((int) $validated['session_id'], (int) $validated['term_id']);
+        $historicalGrant = null;
+        if (! empty($validated['historical_grant_id'])) {
+            $historicalGrant = $this->activeHistoricalGrantQuery()
+                ->where('teacher_id', auth()->id())
+                ->findOrFail($validated['historical_grant_id']);
+            abort_unless(
+                (int) $historicalGrant->student_id === (int) $validated['student_id']
+                && (int) $historicalGrant->class_id === (int) $validated['class_id']
+                && (int) $historicalGrant->session_id === (int) $validated['session_id']
+                && (int) $historicalGrant->term_id === (int) $validated['term_id'],
+                403,
+                'This access grant is limited to a different learner, class, session, or term.'
+            );
+        } else {
+            $this->assertTeacherCanManageTerm((int) $validated['session_id'], (int) $validated['term_id']);
+        }
 
         $student = User::where('role', 'student')->findOrFail($validated['student_id']);
-        $this->authorizeClassAccess((int) $validated['class_id']);
-        $this->authorizeManualReportCardBuilderAccess((int) $validated['class_id']);
+        if (! $historicalGrant) {
+            $this->authorizeClassAccess((int) $validated['class_id']);
+            $this->authorizeManualReportCardBuilderAccess((int) $validated['class_id']);
+        }
 
-        if ((int) $student->class_id !== (int) $validated['class_id']) {
+        if (! $historicalGrant && (int) $student->class_id !== (int) $validated['class_id']) {
             return back()->withErrors([
                 'student_id' => 'Selected student does not belong to the selected class.',
             ])->withInput();
+        }
+
+        if ($historicalGrant) {
+            $allowedSubjectIds = $this->subjectsForManualReportClass(SchoolClass::findOrFail($validated['class_id']))
+                ->pluck('id')
+                ->merge(Score::where('student_id', $student->id)
+                    ->where('session_id', $validated['session_id'])
+                    ->where('term_id', $validated['term_id'])
+                    ->pluck('subject_id'))
+                ->map(fn ($id) => (int) $id)
+                ->unique();
+            $submittedSubjectIds = collect($validated['scores'])->pluck('subject_id')->map(fn ($id) => (int) $id);
+            abort_unless(
+                $submittedSubjectIds->diff($allowedSubjectIds)->isEmpty(),
+                422,
+                'This access grant only allows subjects assigned to the historical class or already recorded for this learner and term.'
+            );
         }
 
         $term = Term::findOrFail($validated['term_id']);
@@ -492,6 +645,8 @@ class NigerianReportCardController extends Controller
                 'status' => 'generated',
                 'workflow_status' => ReportCard::WORKFLOW_DRAFT,
                 'review_required' => true,
+                'reviewed_by' => auth()->id(),
+                'reviewed_at' => now(),
                 'published_at' => null,
                 'scores_updated_at' => now(),
                 'next_term_begins' => $term->next_term_begins,
@@ -1287,7 +1442,15 @@ class NigerianReportCardController extends Controller
     private function authorizeReportCardAccess(ReportCard $reportCard): void
     {
         $user = auth()->user();
-        if ($user->isAdmin() || $user->canReviewReportCards()) {
+        if ($user->isAdmin()) {
+            return;
+        }
+
+        if ($this->hasActiveHistoricalGrant($reportCard)) {
+            return;
+        }
+
+        if ($user->canReviewReportCards()) {
             if ($user->isTeacher() && $user->canReviewReportCards()) {
                 abort_unless(in_array($reportCard->class_id, $this->reviewerClassIdsFor($user), true), 403, 'You are not assigned to review this class.');
             }
@@ -1310,7 +1473,10 @@ class NigerianReportCardController extends Controller
         $user = auth()->user();
 
         abort_unless(
-            $user->isAdmin() || $user->canReviewReportCards() || ! empty($this->formTeacherClassIdsFor($user->id)),
+            $user->isAdmin()
+                || $user->canReviewReportCards()
+                || ! empty($this->formTeacherClassIdsFor($user->id))
+                || ($user->isTeacher() && $this->activeHistoricalGrantQuery()->where('teacher_id', $user->id)->exists()),
             403,
             'Only admins, academic reviewers, and active form teachers can manage report cards.'
         );
@@ -1375,8 +1541,8 @@ class NigerianReportCardController extends Controller
         }
 
         return $user->isTeacher()
-            && ! $this->isHistoricalTerm($reportCard)
-            && in_array($reportCard->class_id, $this->formTeacherClassIdsFor($user->id), true)
+            && (! $this->isHistoricalTerm($reportCard) || $this->hasActiveHistoricalGrant($reportCard))
+            && (in_array((int) $reportCard->class_id, $this->formTeacherClassIdsFor($user->id), true) || $this->hasActiveHistoricalGrant($reportCard))
             && in_array($reportCard->workflow_status, [ReportCard::WORKFLOW_DRAFT, ReportCard::WORKFLOW_REJECTED, null], true);
     }
 
@@ -1385,7 +1551,29 @@ class NigerianReportCardController extends Controller
         $user = auth()->user();
 
         return $user->isTeacher()
-            && $this->isHistoricalTerm($reportCard);
+            && $this->isHistoricalTerm($reportCard)
+            && ! $this->hasActiveHistoricalGrant($reportCard);
+    }
+
+    private function activeHistoricalGrantQuery()
+    {
+        return ReportCardHistoricalEditGrant::query()->active();
+    }
+
+    private function hasActiveHistoricalGrant(ReportCard $reportCard): bool
+    {
+        $user = auth()->user();
+        if (! $user || ! $user->isTeacher()) {
+            return false;
+        }
+
+        return $this->activeHistoricalGrantQuery()
+            ->where('teacher_id', $user->id)
+            ->where('student_id', $reportCard->student_id)
+            ->where('class_id', $reportCard->class_id)
+            ->where('session_id', $reportCard->session_id)
+            ->where('term_id', $reportCard->term_id)
+            ->exists();
     }
 
     private function isHistoricalTerm(ReportCard $reportCard): bool

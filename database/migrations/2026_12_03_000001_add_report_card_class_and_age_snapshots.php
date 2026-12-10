@@ -44,6 +44,12 @@ return new class extends Migration
                         $age--;
                     }
 
+                    // Ignore malformed legacy dates instead of aborting the
+                    // entire migration when they produce an impossible age.
+                    if ($age < 0 || $age > 120) {
+                        continue;
+                    }
+
                     DB::table('report_cards')
                         ->where('id', $card->report_card_id)
                         ->update([

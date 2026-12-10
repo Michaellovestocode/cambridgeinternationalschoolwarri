@@ -41,6 +41,37 @@
         </div>
     @endif
 
+    @if($historicalEditGrants->isNotEmpty())
+        <section class="rounded-xl border border-indigo-200 bg-indigo-50 p-5">
+            <h2 class="text-lg font-semibold text-indigo-950">Temporary historical report access</h2>
+            <p class="mt-1 text-sm text-indigo-900">These grants are limited to the listed learner and term. Access ends at the expiry time or when an admin revokes it.</p>
+            <div class="mt-4 space-y-3">
+                @foreach($historicalEditGrants as $grant)
+                    <div class="flex flex-col gap-3 rounded-lg bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div class="text-sm text-gray-800">
+                            <p class="font-semibold">{{ $grant->student->name }} · {{ $grant->schoolClass->display_name }}</p>
+                            <p>{{ $grant->session->name }} · {{ $grant->term->name }}</p>
+                            <p class="text-gray-600">{{ $grant->reason }} · Expires {{ $grant->expires_at->format('d M Y, H:i') }}</p>
+                            @if(auth()->user()->isAdmin())
+                                <p class="text-gray-500">Granted to {{ $grant->teacher->name }} by {{ $grant->grantor?->name ?? 'an administrator' }}</p>
+                            @endif
+                        </div>
+                        @if(auth()->user()->isTeacher() && (int) $grant->teacher_id === (int) auth()->id())
+                            <a href="{{ route('admin.report-cards.historical-grants.edit', $grant->id) }}" class="rounded-lg bg-indigo-700 px-4 py-2.5 text-center text-sm font-semibold text-white hover:bg-indigo-800">Enter this report</a>
+                        @endif
+                        @if(auth()->user()->isAdmin())
+                            <form method="POST" action="{{ route('admin.report-cards.historical-grants.revoke', $grant->id) }}" onsubmit="return confirm('Revoke this teacher’s access to this learner’s historical report?')">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700">Revoke access</button>
+                            </form>
+                        @endif
+                    </div>
+                @endforeach
+            </div>
+        </section>
+    @endif
+
     <div class="bg-white rounded-xl shadow p-6">
         <form method="GET" action="{{ route('admin.report-cards') }}" class="grid lg:grid-cols-4 gap-4">
             <div>
