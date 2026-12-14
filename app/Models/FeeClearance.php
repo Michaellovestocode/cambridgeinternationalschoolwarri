@@ -14,12 +14,14 @@ class FeeClearance extends Model
         'session_id',
         'term_id',
         'is_approved',
+        'school_fees_due',
         'uniform_due',
         'books_due',
         'hostel_due',
         'lunch_due',
         'enrolment_due',
         'fee_schedule_id',
+        'school_fees_discount',
         'uniform_discount',
         'books_discount',
         'hostel_discount',
@@ -32,6 +34,7 @@ class FeeClearance extends Model
 
     protected $casts = [
         'is_approved' => 'boolean',
+        'school_fees_due' => 'decimal:2',
         'uniform_due' => 'decimal:2',
         'books_due' => 'decimal:2',
         'hostel_due' => 'decimal:2',
@@ -42,6 +45,7 @@ class FeeClearance extends Model
         'hostel_discount' => 'decimal:2',
         'lunch_discount' => 'decimal:2',
         'enrolment_discount' => 'decimal:2',
+        'school_fees_discount' => 'decimal:2',
         'approved_at' => 'datetime',
     ];
 
@@ -77,13 +81,13 @@ class FeeClearance extends Model
 
     public function grossTotal(): float
     {
-        return round(collect(['uniform', 'books', 'hostel', 'lunch', 'enrolment'])
+        return round(collect(['school_fees', 'uniform', 'books', 'hostel', 'lunch', 'enrolment'])
             ->sum(fn ($category) => (float) $this->{$category . '_due'}), 2);
     }
 
     public function totalDiscount(): float
     {
-        return round(collect(['uniform', 'books', 'hostel', 'lunch', 'enrolment'])
+        return round(collect(['school_fees', 'uniform', 'books', 'hostel', 'lunch', 'enrolment'])
             ->sum(fn ($category) => min((float) $this->{$category . '_due'}, (float) $this->{$category . '_discount'})), 2);
     }
 

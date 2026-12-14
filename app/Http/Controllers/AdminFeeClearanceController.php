@@ -74,11 +74,13 @@ class AdminFeeClearanceController extends Controller
             'session_id' => 'required|exists:academic_sessions,id',
             'term_id' => 'required|exists:terms,id',
             'is_approved' => 'required|boolean',
+            'school_fees_due' => 'nullable|numeric|min:0',
             'uniform_due' => 'nullable|numeric|min:0',
             'books_due' => 'nullable|numeric|min:0',
             'hostel_due' => 'nullable|numeric|min:0',
             'lunch_due' => 'nullable|numeric|min:0',
             'enrolment_due' => 'nullable|numeric|min:0',
+            'school_fees_discount' => 'nullable|numeric|min:0',
             'uniform_discount' => 'nullable|numeric|min:0',
             'books_discount' => 'nullable|numeric|min:0',
             'hostel_discount' => 'nullable|numeric|min:0',
@@ -87,7 +89,7 @@ class AdminFeeClearanceController extends Controller
             'note' => 'nullable|string|max:1000',
         ]);
 
-        foreach (['uniform', 'books', 'hostel', 'lunch', 'enrolment'] as $category) {
+        foreach (['school_fees', 'uniform', 'books', 'hostel', 'lunch', 'enrolment'] as $category) {
             abort_if(
                 (float) ($validated[$category . '_discount'] ?? 0) > (float) ($validated[$category . '_due'] ?? 0),
                 422,
@@ -111,11 +113,13 @@ class AdminFeeClearanceController extends Controller
             ],
             [
                 'is_approved' => $isApproved,
+                'school_fees_due' => $validated['school_fees_due'] ?? 0,
                 'uniform_due' => $validated['uniform_due'] ?? 0,
                 'books_due' => $validated['books_due'] ?? 0,
                 'hostel_due' => $validated['hostel_due'] ?? 0,
                 'lunch_due' => $validated['lunch_due'] ?? 0,
                 'enrolment_due' => $validated['enrolment_due'] ?? 0,
+                'school_fees_discount' => $validated['school_fees_discount'] ?? 0,
                 'uniform_discount' => $validated['uniform_discount'] ?? 0,
                 'books_discount' => $validated['books_discount'] ?? 0,
                 'hostel_discount' => $validated['hostel_discount'] ?? 0,
@@ -142,7 +146,7 @@ class AdminFeeClearanceController extends Controller
         $data = $request->validate([
             'session_id' => 'required|exists:academic_sessions,id',
             'term_id' => 'required|exists:terms,id',
-            'category' => 'required|in:uniform,books,hostel,lunch,enrolment',
+            'category' => 'required|in:school_fees,uniform,books,hostel,lunch,enrolment',
             'amount' => 'required|numeric|gt:0',
             'paid_at' => 'required|date',
             'payment_reference' => 'nullable|string|max:255',
@@ -176,6 +180,7 @@ class AdminFeeClearanceController extends Controller
             'class_id' => 'required|exists:school_classes,id',
             'session_id' => 'required|exists:academic_sessions,id',
             'term_id' => 'required|exists:terms,id',
+            'school_fees_amount' => 'nullable|numeric|min:0',
             'uniform_amount' => 'nullable|numeric|min:0',
             'books_amount' => 'nullable|numeric|min:0',
             'hostel_amount' => 'nullable|numeric|min:0',
@@ -190,7 +195,7 @@ class AdminFeeClearanceController extends Controller
             'Enrolment fees apply only to Years 6, 9, and 12.'
         );
 
-        $keys = ['uniform', 'books', 'hostel', 'lunch', 'enrolment'];
+        $keys = ['school_fees', 'uniform', 'books', 'hostel', 'lunch', 'enrolment'];
         $scheduleQuery = ClassFeeSchedule::where('class_id', $schoolClass->id)
             ->where('session_id', $data['session_id'])
             ->where('term_id', $data['term_id']);

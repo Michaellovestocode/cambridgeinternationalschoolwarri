@@ -15,7 +15,7 @@ class FeeClearancePayment extends Model
         'paid_at' => 'date',
     ];
 
-    public const CATEGORIES = ['uniform', 'books', 'hostel', 'lunch', 'enrolment'];
+    public const CATEGORIES = ['school_fees', 'uniform', 'books', 'hostel', 'lunch', 'enrolment'];
 
     public function clearance()
     {
