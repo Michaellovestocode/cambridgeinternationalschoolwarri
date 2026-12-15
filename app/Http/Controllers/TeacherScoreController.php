@@ -293,6 +293,7 @@ class TeacherScoreController extends Controller
 
         try {
             $savedCount = 0;
+            $affectedStudentIds = [];
 
             foreach ($request->input('scores', []) as $scoreData) {
                 $score = Score::firstOrNew([
@@ -305,6 +306,18 @@ class TeacherScoreController extends Controller
                 if (!$this->rowHasScoreForFields($scoreData, $scoreFields) && !$score->exists) {
                     continue;
                 }
+
+                $scoreValueChanged = ! $score->exists && $this->rowHasScoreForFields($scoreData, $scoreFields);
+                if ($score->exists) {
+                    foreach ($scoreFields as $field) {
+                        $newValue = (float) ($scoreData[$field] ?? 0);
+                        if (round((float) $score->{$field}, 2) !== round($newValue, 2)) {
+                            $scoreValueChanged = true;
+                            break;
+                        }
+                    }
+                }
+                $needsReportRefresh = $scoreValueChanged || ($score->exists && $score->status !== 'submitted');
 
                 $score->fill($this->scorePayloadForFields(
                     $score,
@@ -321,14 +334,11 @@ class TeacherScoreController extends Controller
                 $score->save();
 
                 $savedCount++;
-            }
 
-            $affectedStudentIds = collect($request->input('scores', []))
-                ->pluck('student_id')
-                ->filter()
-                ->unique()
-                ->values()
-                ->all();
+                if ($needsReportRefresh) {
+                    $affectedStudentIds[] = (int) $scoreData['student_id'];
+                }
+            }
 
             $draftStudentIds = Score::where('teacher_id', $teacher->id)
                 ->where('class_id', $request->class_id)
@@ -349,7 +359,11 @@ class TeacherScoreController extends Controller
                 ->where('status', 'draft')
                 ->update(['status' => 'submitted']);
 
-            $affectedStudentIds = array_values(array_unique(array_merge($affectedStudentIds, $draftStudentIds)));
+            $affectedStudentIds = collect(array_merge($affectedStudentIds, $draftStudentIds))
+                ->map(fn ($studentId) => (int) $studentId)
+                ->unique()
+                ->values()
+                ->all();
 
             Score::calculatePositions($request->subject_id, $request->class_id, $activeSession->id, $activeTerm->id);
 
@@ -361,7 +375,21 @@ class TeacherScoreController extends Controller
                 ->where('term_id', $activeTerm->id)
                 ->update(['class_average' => $classAverage]);
 
-            $generated = $this->refreshReportCardsForStudents($affectedStudentIds, (int) $request->class_id, $activeSession, $activeTerm);
+            $classStudentIds = User::where('class_id', $request->class_id)
+                ->where('role', 'student')
+                ->pluck('id')
+                ->map(fn ($id) => (int) $id)
+                ->all();
+
+            $generated = empty($affectedStudentIds)
+                ? 0
+                : $this->refreshReportCardsForStudents(
+                    $classStudentIds,
+                    (int) $request->class_id,
+                    $activeSession,
+                    $activeTerm,
+                    $affectedStudentIds
+                );
 
             DB::commit();
         } catch (\Illuminate\Validation\ValidationException $e) {
@@ -1076,7 +1104,13 @@ class TeacherScoreController extends Controller
         return $generated;
     }
 
-    private function refreshReportCardsForStudents(array $studentIds, int $classId, Session $session, Term $term): int
+    private function refreshReportCardsForStudents(
+        array $studentIds,
+        int $classId,
+        Session $session,
+        Term $term,
+        array $studentsRequiringReview = []
+    ): int
     {
         $generated = 0;
 
@@ -1095,13 +1129,18 @@ class TeacherScoreController extends Controller
 
             $attributes = [
                 'class_id' => $classId,
-                'status' => 'generated',
-                'workflow_status' => ReportCard::WORKFLOW_DRAFT,
-                'review_required' => true,
-                'published_at' => null,
                 'scores_updated_at' => now(),
                 'next_term_begins' => $term->next_term_begins,
             ];
+
+            if (! $reportCard->exists || in_array((int) $studentId, $studentsRequiringReview, true)) {
+                $attributes = array_merge($attributes, [
+                    'status' => 'generated',
+                    'workflow_status' => ReportCard::WORKFLOW_DRAFT,
+                    'review_required' => true,
+                    'published_at' => null,
+                ]);
+            }
 
             $reportCard->applyGeneratedSummary($summary, $attributes);
             $reportCard->save();
