@@ -387,8 +387,7 @@ class TeacherScoreController extends Controller
                     $classStudentIds,
                     (int) $request->class_id,
                     $activeSession,
-                    $activeTerm,
-                    $affectedStudentIds
+                    $activeTerm
                 );
 
             DB::commit();
@@ -1108,8 +1107,7 @@ class TeacherScoreController extends Controller
         array $studentIds,
         int $classId,
         Session $session,
-        Term $term,
-        array $studentsRequiringReview = []
+        Term $term
     ): int
     {
         $generated = 0;
@@ -1133,7 +1131,7 @@ class TeacherScoreController extends Controller
                 'next_term_begins' => $term->next_term_begins,
             ];
 
-            if (! $reportCard->exists || in_array((int) $studentId, $studentsRequiringReview, true)) {
+            if (! $reportCard->exists) {
                 $attributes = array_merge($attributes, [
                     'status' => 'generated',
                     'workflow_status' => ReportCard::WORKFLOW_DRAFT,
