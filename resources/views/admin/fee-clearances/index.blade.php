@@ -77,7 +77,7 @@
                 <input type="hidden" name="class_id" value="{{ $selectedClassId }}">
                 <input type="hidden" name="session_id" value="{{ $selectedSessionId }}">
                 <input type="hidden" name="term_id" value="{{ $selectedTermId }}">
-                @foreach(['school_fees' => 'School Fees', 'uniform' => 'Uniform', 'books' => 'Books', 'hostel' => 'Hostel', 'lunch' => 'Lunch', 'enrolment' => 'Enrolment'] as $key => $label)
+                @foreach(['school_fees' => 'Tuition Fees', 'uniform' => 'Uniform', 'books' => 'Books', 'hostel' => 'Hostel', 'lunch' => 'Lunch', 'enrolment' => 'Enrolment'] as $key => $label)
                     @if($key !== 'enrolment' || in_array($scheduleClass?->level_number, [6, 9, 12], true))
                         <label class="text-sm font-semibold text-indigo-950">{{ $label }} amount
                             <input type="number" step="0.01" min="0" name="{{ $key }}_amount" value="{{ old($key . '_amount', $feeSchedule?->{$key . '_amount'}) }}" class="mt-1 w-full rounded-lg border border-indigo-200 bg-white px-3 py-2">
@@ -95,7 +95,7 @@
                 <thead>
                     <tr class="bg-gray-50 text-gray-600">
                         <th class="px-4 py-3 text-left">Student</th>
-                        <th class="px-4 py-3 text-left">School Fees</th>
+                        <th class="px-4 py-3 text-left">Tuition Fees</th>
                         <th class="px-4 py-3 text-left">Uniform</th>
                         <th class="px-4 py-3 text-left">Books</th>
                         <th class="px-4 py-3 text-left">Hostel</th>
@@ -127,7 +127,7 @@
                                 <form method="POST" action="{{ route('admin.fee-clearances.payments.store', $student) }}" class="mt-2 grid gap-2 rounded-lg bg-gray-50 p-3">
                                     @csrf
                                     <input type="hidden" name="session_id" value="{{ $selectedSessionId }}"><input type="hidden" name="term_id" value="{{ $selectedTermId }}">
-                                    <select name="category" required class="rounded-lg border border-gray-300 px-3 py-2"><option value="">Payment category</option><option value="school_fees">School Fees</option><option value="uniform">Uniform</option><option value="books">Books</option><option value="hostel">Hostel</option><option value="lunch">Lunch</option>@if($hasEnrolmentFee)<option value="enrolment">Enrolment</option>@endif</select>
+                                    <select name="category" required class="rounded-lg border border-gray-300 px-3 py-2"><option value="">Payment category</option><option value="school_fees">Tuition Fees</option><option value="uniform">Uniform</option><option value="books">Books</option><option value="hostel">Hostel</option><option value="lunch">Lunch</option>@if($hasEnrolmentFee)<option value="enrolment">Enrolment</option>@endif</select>
                                     <input type="number" name="amount" step="0.01" min="0.01" required placeholder="Installment amount" class="rounded-lg border border-gray-300 px-3 py-2">
                                     <input type="date" name="paid_at" value="{{ now()->toDateString() }}" required class="rounded-lg border border-gray-300 px-3 py-2">
                                     <input type="text" name="payment_reference" placeholder="Receipt / reference" class="rounded-lg border border-gray-300 px-3 py-2">
@@ -139,7 +139,7 @@
                                 @endif
                                 </details>
                             </td>
-                            @foreach(['school_fees' => 'School Fees', 'uniform' => 'Uniform', 'books' => 'Books', 'hostel' => 'Hostel', 'lunch' => 'Lunch', 'enrolment' => 'Enrolment'] as $key => $label)
+                            @foreach(['school_fees' => 'Tuition Fees', 'uniform' => 'Uniform', 'books' => 'Books', 'hostel' => 'Hostel', 'lunch' => 'Lunch', 'enrolment' => 'Enrolment'] as $key => $label)
                                 @php($due = (float) ($clearance?->{$key . '_due'} ?? 0))
                                 @php($discount = min($due, (float) ($clearance?->{$key . '_discount'} ?? 0)))
                                 @php($paid = (float) ($clearance?->payments->where('category', $key)->sum('amount') ?? 0))

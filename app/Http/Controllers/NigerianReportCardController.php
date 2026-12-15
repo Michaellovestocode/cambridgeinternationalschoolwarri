@@ -129,8 +129,13 @@ class NigerianReportCardController extends Controller
 
         $activeSession = Session::getActive();
         $activeTerm = Term::getActive();
-        $selectedSessionId = $request->input('session_id', $activeSession?->id);
-        $selectedTermId = $request->input('term_id', $activeTerm?->id);
+        $isAdmin = auth()->user()->isAdmin();
+        $selectedSessionId = $isAdmin
+            ? $request->input('session_id', $activeSession?->id)
+            : ($activeSession?->id ?? 0);
+        $selectedTermId = $isAdmin
+            ? $request->input('term_id', $activeTerm?->id)
+            : ($activeTerm?->id ?? 0);
         $reviewClassIds = $this->reviewerClassIdsFor(auth()->user());
         $selectedClassId = $request->filled('class_id') ? (int) $request->input('class_id') : null;
 
@@ -220,8 +225,12 @@ class NigerianReportCardController extends Controller
                 ->values();
         }
 
-        $sessions = Session::orderByDesc('start_date')->get();
-        $terms = Term::with('session')->orderByDesc('start_date')->get();
+        $sessions = $isAdmin
+            ? Session::orderByDesc('start_date')->get()
+            : collect([$activeSession])->filter();
+        $terms = $isAdmin
+            ? Term::with('session')->orderByDesc('start_date')->get()
+            : collect([$activeTerm])->filter();
         $selectedSession = $sessions->firstWhere('id', (int) $selectedSessionId);
         $selectedTerm = $terms->firstWhere('id', (int) $selectedTermId);
         $selectedClass = $selectedClassId ? $reviewClasses->firstWhere('id', $selectedClassId) : null;
@@ -1124,6 +1133,7 @@ class NigerianReportCardController extends Controller
         ]);
 
         abort_unless(in_array((int) $validated['class_id'], $this->reviewerClassIdsFor(auth()->user()), true), 403);
+        $this->assertReviewerCurrentPeriod((int) $validated['session_id'], (int) $validated['term_id']);
 
         $approved = 0;
         $skipped = 0;
@@ -1178,6 +1188,7 @@ class NigerianReportCardController extends Controller
         ]);
 
         abort_unless(in_array((int) $validated['class_id'], $this->reviewerClassIdsFor(auth()->user()), true), 403);
+        $this->assertReviewerCurrentPeriod((int) $validated['session_id'], (int) $validated['term_id']);
 
         $reportCards = ReportCard::with(['student', 'session', 'term', 'class'])
             ->where('class_id', $validated['class_id'])
@@ -1529,6 +1540,23 @@ class NigerianReportCardController extends Controller
             $user->canReviewReportCards() && in_array($reportCard->class_id, $this->reviewerClassIdsFor($user), true),
             403,
             'You are not assigned to review this class.'
+        );
+
+        $this->assertReviewerCurrentPeriod((int) $reportCard->session_id, (int) $reportCard->term_id);
+    }
+
+    private function assertReviewerCurrentPeriod(int $sessionId, int $termId): void
+    {
+        $activeSession = Session::getActive();
+        $activeTerm = Term::getActive();
+
+        abort_unless(
+            auth()->user()->isAdmin()
+            || ($activeSession && $activeTerm
+                && $sessionId === (int) $activeSession->id
+                && $termId === (int) $activeTerm->id),
+            403,
+            'Reviewers can only review report cards for the active session and term.'
         );
     }
 
