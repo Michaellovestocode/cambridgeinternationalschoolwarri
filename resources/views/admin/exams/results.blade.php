@@ -97,7 +97,23 @@
     <!-- Results Table -->
     <div class="bg-white rounded-lg shadow overflow-hidden">
         <div class="p-6 border-b">
-            <h3 class="text-xl font-bold text-gray-800">Student Results</h3>
+            <div class="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h3 class="text-xl font-bold text-gray-800">Student Results</h3>
+                    <p class="mt-1 text-sm text-gray-500">Filter by class or search by learner name or registration number.</p>
+                </div>
+            </div>
+            <form method="GET" action="{{ route('admin.exam.results', $exam->id) }}" class="mt-4 grid gap-3 md:grid-cols-[1fr_2fr_auto_auto]">
+                <select name="class_id" class="rounded-lg border border-gray-300 px-4 py-3" aria-label="Filter results by class">
+                    <option value="">All classes</option>
+                    @foreach($exam->classes as $class)
+                        <option value="{{ $class->id }}" @selected((string) $selectedClassId === (string) $class->id)>{{ $class->display_name }}</option>
+                    @endforeach
+                </select>
+                <input type="search" name="search" value="{{ $search }}" class="rounded-lg border border-gray-300 px-4 py-3" placeholder="Learner name or registration number">
+                <button type="submit" class="rounded-lg bg-blue-600 px-5 py-3 font-semibold text-white hover:bg-blue-700">Filter</button>
+                <a href="{{ route('admin.exam.results', $exam->id) }}" class="rounded-lg bg-gray-100 px-5 py-3 text-center font-semibold text-gray-800 hover:bg-gray-200">Reset</a>
+            </form>
         </div>
 
         <div class="overflow-x-auto">
@@ -115,9 +131,17 @@
                     </tr>
                 </thead>
                 <tbody class="bg-white divide-y divide-gray-200">
-                    @forelse($attempts as $index => $attempt)
+                @php
+                    $attemptsByClass = $attempts->groupBy(fn ($attempt) => $attempt->user?->class?->display_name ?? 'No class');
+                    $rowNumber = 0;
+                @endphp
+                @forelse($attemptsByClass as $className => $classAttempts)
+                    <tr class="bg-blue-50">
+                        <td colspan="8" class="px-6 py-3 font-bold text-blue-900">{{ $className }} <span class="ml-2 text-sm font-medium text-blue-700">{{ $classAttempts->count() }} results</span></td>
+                    </tr>
+                    @foreach($classAttempts as $attempt)
                     <tr class="hover:bg-gray-50">
-                        <td class="px-6 py-4 whitespace-nowrap text-sm">{{ $index + 1 }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm">{{ ++$rowNumber }}</td>
                         <td class="px-6 py-4 whitespace-nowrap">
                             <div class="font-medium text-gray-900">{{ $attempt->user->name }}</div>
                         </td>
@@ -205,6 +229,7 @@
                             </div>
                         </td>
                     </tr>
+                    @endforeach
                     @empty
                     <tr>
                         <td colspan="8" class="px-6 py-12 text-center text-gray-500">

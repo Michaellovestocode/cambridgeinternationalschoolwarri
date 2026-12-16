@@ -1078,12 +1078,22 @@ private function extractWordElementText($element): string
 }
     public function examResults($examId)
     {
-        $exam = Exam::with(['attempts.user', 'attempts.answers'])
-            ->findOrFail($examId);
+        $exam = Exam::with('classes')->findOrFail($examId);
         
         // Check permission
         if (!Auth::user()->isAdmin() && $exam->created_by != Auth::id()) {
             abort(403);
+        }
+
+        $filters = request()->validate([
+            'class_id' => 'nullable|integer',
+            'search' => 'nullable|string|max:100',
+        ]);
+        $selectedClassId = filled($filters['class_id'] ?? null) ? (int) $filters['class_id'] : null;
+        $search = trim($filters['search'] ?? '');
+
+        if ($selectedClassId && ! $exam->classes->contains('id', $selectedClassId)) {
+            abort(404);
         }
 
         $attempts = $exam->attempts()
@@ -1092,9 +1102,16 @@ private function extractWordElementText($element): string
                 ExamAttempt::STATUS_GRADED,
                 ExamAttempt::STATUS_REJECTED,
             ])
-            ->with('user')
+            ->with('user.class')
+            ->when($selectedClassId, fn ($query) => $query->whereHas('user', fn ($userQuery) => $userQuery->where('class_id', $selectedClassId)))
+            ->when($search !== '', function ($query) use ($search) {
+                $query->whereHas('user', function ($userQuery) use ($search) {
+                    $userQuery->where('name', 'like', '%' . $search . '%')
+                        ->orWhere('registration_number', 'like', '%' . $search . '%');
+                });
+            })
             ->get()
-            ->sortBy(fn (ExamAttempt $attempt) => $attempt->user?->name ?? '', SORT_NATURAL | SORT_FLAG_CASE)
+            ->sortBy(fn (ExamAttempt $attempt) => ($attempt->user?->class?->display_name ?? 'No class') . ' ' . ($attempt->user?->name ?? ''), SORT_NATURAL | SORT_FLAG_CASE)
             ->values();
 
         // Calculate statistics
@@ -1114,7 +1131,7 @@ private function extractWordElementText($element): string
                 : 0,
         ];
 
-        return view('admin.exams.results', compact('exam', 'attempts', 'statistics'));
+        return view('admin.exams.results', compact('exam', 'attempts', 'statistics', 'selectedClassId', 'search'));
     }
 
     public function updateResultRelease(Request $request, $examId)
