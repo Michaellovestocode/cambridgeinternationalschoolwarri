@@ -11,9 +11,9 @@ class RecalculateSubjectPositions extends Command
 {
     protected $signature = 'scores:recalculate-positions
                             {report_card_id : Report card ID to identify the class, session, and term}
-                            {--apply : Apply the displayed position-only changes}';
+                            {--apply : Apply the displayed subject position and class average changes}';
 
-    protected $description = 'Preview or recalculate subject positions from saved, non-draft scores without changing marks.';
+    protected $description = 'Preview or recalculate subject positions and averages within one class arm without changing marks.';
 
     public function handle(): int
     {
@@ -36,7 +36,7 @@ class RecalculateSubjectPositions extends Command
             ->orderBy('subject_id')
             ->orderByDesc('total')
             ->orderBy('student_id')
-            ->get(['id', 'student_id', 'subject_id', 'class_id', 'session_id', 'term_id', 'total', 'position', 'total_students', 'status']);
+            ->get(['id', 'student_id', 'subject_id', 'class_id', 'session_id', 'term_id', 'total', 'position', 'total_students', 'class_average', 'status']);
 
         if ($scores->isEmpty()) {
             $this->warn('No score records found for that class, session, and term.');
@@ -54,11 +54,29 @@ class RecalculateSubjectPositions extends Command
         }
 
         $changes = [];
+        $averageChanges = [];
         foreach ($scores->groupBy('subject_id') as $subjectScores) {
             $rankedScores = $subjectScores
                 ->filter(fn (Score $score) => $score->status !== 'draft' && (float) $score->total > 0)
                 ->values();
             $totalStudents = $rankedScores->count();
+            $classAverage = $rankedScores->isNotEmpty()
+                ? round((float) $rankedScores->avg(fn (Score $score) => (float) $score->total), 2)
+                : null;
+            $currentAverage = $subjectScores->first()?->class_average;
+
+            if (
+                ($classAverage === null && $currentAverage !== null)
+                || ($classAverage !== null && ($currentAverage === null || round((float) $currentAverage, 2) !== $classAverage))
+            ) {
+                $averageChanges[] = [
+                    $subjectScores->first()?->subject?->name ?? 'Unknown subject',
+                    $totalStudents,
+                    $currentAverage === null ? 'Not set' : number_format((float) $currentAverage, 2),
+                    $classAverage === null ? 'Not set' : number_format($classAverage, 2),
+                ];
+            }
+
             $lastTotal = null;
             $position = 0;
 
@@ -92,25 +110,38 @@ class RecalculateSubjectPositions extends Command
             }
         }
 
-        if ($changes === []) {
-            $this->info('All subject positions already match the saved scores.');
+        if ($changes === [] && $averageChanges === []) {
+            $this->info('Subject positions and class averages already match the saved scores for this class arm.');
             return self::SUCCESS;
         }
 
-        $this->table(['Subject', 'Learner', 'Saved total', 'Current position', 'Recalculated position'], $changes);
+        if ($changes !== []) {
+            $this->table(['Subject', 'Learner', 'Saved total', 'Current position', 'Recalculated position'], $changes);
+        }
+
+        if ($averageChanges !== []) {
+            $this->table(['Subject', 'Learners taking subject', 'Current class average', 'Recalculated class average'], $averageChanges);
+        }
 
         if (! $this->option('apply')) {
-            $this->warn('Preview only. Add --apply to update position and total_students fields. Scores and marks will not be changed.');
+            $this->warn('Preview only. Add --apply to update subject positions and class averages for this arm. Scores and marks will not be changed.');
             return self::SUCCESS;
         }
 
         DB::transaction(function () use ($scores, $classId, $sessionId, $termId) {
             foreach ($scores->pluck('subject_id')->unique() as $subjectId) {
                 Score::calculatePositions($subjectId, $classId, $sessionId, $termId);
+                $classAverage = Score::calculateClassAverage($subjectId, $classId, $sessionId, $termId);
+
+                Score::where('subject_id', $subjectId)
+                    ->where('class_id', $classId)
+                    ->where('session_id', $sessionId)
+                    ->where('term_id', $termId)
+                    ->update(['class_average' => $classAverage]);
             }
         });
 
-        $this->info('Subject positions recalculated successfully. No scores or marks were changed.');
+        $this->info('Subject positions and class averages recalculated for this class arm. No scores or marks were changed.');
         return self::SUCCESS;
     }
 }

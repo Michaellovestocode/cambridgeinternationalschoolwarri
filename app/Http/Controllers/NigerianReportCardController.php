@@ -770,6 +770,11 @@ class NigerianReportCardController extends Controller
             ->select('scores.*')
             ->orderBy('subjects.name')
             ->get();
+        $summaryScores = ReportCard::studentSubjectScores(
+            $reportCard->student_id,
+            $reportCard->session_id,
+            $reportCard->term_id
+        );
         
         // Get school settings (use helper to ensure defaults are available)
         $schoolSettings = \App\Models\SchoolSettings::getSettings();
@@ -790,7 +795,7 @@ class NigerianReportCardController extends Controller
         $canSubmitForReview = $this->canCurrentUserSubmitForReview($reportCard);
         $isHistoricalReadOnly = $this->isHistoricalReadOnlyForCurrentUser($reportCard);
 
-        return view('admin.report-cards.preview', compact('reportCard', 'scores', 'colors', 'schoolSettings', 'selectedColor', 'canEditScores', 'canSubmitForReview', 'isHistoricalReadOnly'));
+        return view('admin.report-cards.preview', compact('reportCard', 'scores', 'summaryScores', 'colors', 'schoolSettings', 'selectedColor', 'canEditScores', 'canSubmitForReview', 'isHistoricalReadOnly'));
     }
 
     public function visualPreview($reportCardId)
@@ -801,15 +806,11 @@ class NigerianReportCardController extends Controller
             ->findOrFail($reportCardId);
         $this->authorizeReportCardAccess($reportCard);
 
-        $scores = Score::where('student_id', $reportCard->student_id)
-            ->where('session_id', $reportCard->session_id)
-            ->where('term_id', $reportCard->term_id)
-            ->where('total', '>', 0)  // Exclude zero scores (learner not taking subject)
-            ->with('subject')
-            ->join('subjects', 'scores.subject_id', '=', 'subjects.id')
-            ->select('scores.*')
-            ->orderBy('subjects.name')
-            ->get();
+        $scores = ReportCard::studentSubjectScores(
+            $reportCard->student_id,
+            $reportCard->session_id,
+            $reportCard->term_id
+        );
 
         $schoolSettings = \App\Models\SchoolSettings::getSettings();
 
@@ -851,16 +852,12 @@ class NigerianReportCardController extends Controller
             $reportCard->update(['theme_color' => $color]);
         }
         
-        // Get scores (excluding zero scores - learners not taking those subjects)
-        $scores = Score::where('student_id', $reportCard->student_id)
-            ->where('session_id', $reportCard->session_id)
-            ->where('term_id', $reportCard->term_id)
-            ->where('total', '>', 0)  // Exclude zero scores
-            ->with('subject')
-            ->join('subjects', 'scores.subject_id', '=', 'subjects.id')
-            ->select('scores.*')
-            ->orderBy('subjects.name')
-            ->get();
+        // Use the same scored-subject set as the report-card summary.
+        $scores = ReportCard::studentSubjectScores(
+            $reportCard->student_id,
+            $reportCard->session_id,
+            $reportCard->term_id
+        );
         
         // Get school settings (use helper to ensure defaults are available)
         $schoolSettings = \App\Models\SchoolSettings::getSettings();

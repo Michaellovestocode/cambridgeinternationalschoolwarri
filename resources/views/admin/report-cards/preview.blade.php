@@ -138,8 +138,8 @@
                     <span class="text-xs text-gray-500 block">Set by admin in Term settings</span>
                 </p>
                 @php
-                    $summarySubjectCount = isset($scores) ? $scores->count() : 0;
-                    $summaryTotalScore = isset($scores) ? (float) $scores->sum('total') : (float) ($reportCard->total_score ?? 0);
+                    $summarySubjectCount = isset($summaryScores) ? $summaryScores->count() : 0;
+                    $summaryTotalScore = isset($summaryScores) ? (float) $summaryScores->sum('total') : (float) ($reportCard->total_score ?? 0);
                     $summaryAverage = $summarySubjectCount > 0 ? round($summaryTotalScore / $summarySubjectCount, 2) : 0;
                     $summaryGrade = $summarySubjectCount > 0 ? \App\Models\Subject::getGrade($summaryAverage) : ($reportCard->overall_grade ?? 'F9');
                 @endphp

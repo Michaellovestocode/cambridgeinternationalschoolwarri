@@ -174,6 +174,7 @@ class Score extends Model
             ->where('session_id', $sessionId)
             ->where('term_id', $termId)
             ->where('status', '!=', 'draft')
+            ->where('total', '>', 0)
             ->avg('total');
     }
 
