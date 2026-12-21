@@ -165,7 +165,7 @@
                 </button>
             </form>
             @if(auth()->user()->isAdmin())
-                <form method="POST" action="{{ route('admin.report-cards.bulk-publish') }}" onsubmit="return confirm('Publish all ready academically approved report cards in this class? Parents and students will be able to view them once fee clearance is approved.')">
+                <form method="POST" action="{{ route('admin.report-cards.bulk-publish') }}" onsubmit="return confirm('Publish all academically approved report cards with approved fee clearance in this class? Learners without approved fee clearance will be skipped.')">
                     @csrf
                     @method('PUT')
                     <input type="hidden" name="class_id" value="{{ $selectedClass->id }}">

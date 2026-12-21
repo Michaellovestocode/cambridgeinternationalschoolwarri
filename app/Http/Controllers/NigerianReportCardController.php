@@ -1279,26 +1279,23 @@ class NigerianReportCardController extends Controller
         ]);
 
         $published = 0;
-        $skipped = 0;
-
-        ReportCard::with(['student', 'session', 'term', 'class'])
+        $candidates = ReportCard::query()
             ->where('class_id', $validated['class_id'])
             ->where('session_id', $validated['session_id'])
             ->where('term_id', $validated['term_id'])
             ->where('workflow_status', ReportCard::WORKFLOW_ACADEMIC_APPROVED)
-            ->where('status', '!=', 'published')
-            ->get()
-            ->each(function (ReportCard $reportCard) use (&$published, &$skipped) {
-                if ($this->publicationReadinessErrors($reportCard)->isNotEmpty()) {
-                    $skipped++;
-                    return;
-                }
+            ->where('status', '!=', 'published');
+        $candidateCount = (clone $candidates)->count();
+        $readyCards = (clone $candidates)->feeCleared()->with(['student', 'session', 'term', 'class'])->get();
 
+        $readyCards->each(function (ReportCard $reportCard) use (&$published) {
                 $reportCard->publish();
                 $published++;
             });
 
-        return back()->with('success', "{$published} report cards published. {$skipped} skipped because they are not ready.");
+        $skipped = $candidateCount - $published;
+
+        return back()->with('success', "{$published} report cards published. {$skipped} skipped because fee clearance is not approved.");
     }
 
     public function updatePublication(Request $request, $reportCardId)
