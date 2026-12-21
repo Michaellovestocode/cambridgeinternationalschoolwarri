@@ -164,6 +164,18 @@
                     Approve All Ready
                 </button>
             </form>
+            @if(auth()->user()->isAdmin())
+                <form method="POST" action="{{ route('admin.report-cards.bulk-publish') }}" onsubmit="return confirm('Publish all ready academically approved report cards in this class? Parents and students will be able to view them once fee clearance is approved.')">
+                    @csrf
+                    @method('PUT')
+                    <input type="hidden" name="class_id" value="{{ $selectedClass->id }}">
+                    <input type="hidden" name="session_id" value="{{ request('session_id', $selectedSession?->id) }}">
+                    <input type="hidden" name="term_id" value="{{ request('term_id', $selectedTerm?->id) }}">
+                    <button type="submit" class="bg-blue-700 hover:bg-blue-800 text-white px-4 py-2 rounded-lg font-medium">
+                        Publish All Ready
+                    </button>
+                </form>
+            @endif
             <form method="POST" action="{{ route('admin.report-cards.bulk-export') }}" target="_blank">
                 @csrf
                 <input type="hidden" name="class_id" value="{{ $selectedClass->id }}">

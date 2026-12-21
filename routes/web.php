@@ -52,6 +52,8 @@ Route::get('/', function () {
             return redirect()->route('student.dashboard');
         } elseif ($user->isParent()) {
             return redirect()->route('parent.dashboard');
+        } elseif ($user->isApplicant()) {
+            return redirect()->route('applicant.dashboard');
         } elseif ($user->isNonTeachingStaff()) {
             return redirect()->route('attendance.my');
         } elseif ($user->isNurse()) {
@@ -177,6 +179,15 @@ Route::middleware('auth')->group(function () {
         Route::get('/developmental-reports/{developmentalReport}/download', [ParentPortalController::class, 'downloadDevelopmentalReport'])->name('developmental-reports.download');
         Route::get('/messages', [MessageController::class, 'parentIndex'])->name('messages.index');
         Route::post('/messages', [MessageController::class, 'parentStore'])->name('messages.store');
+    });
+
+    // Student routes
+    Route::prefix('applicant')->name('applicant.')->middleware('role:applicant')->group(function () {
+        Route::get('/dashboard', [App\Http\Controllers\ApplicantCbtController::class, 'dashboard'])->name('dashboard');
+        Route::get('/exam/start', [App\Http\Controllers\ApplicantCbtController::class, 'start'])->name('start-exam');
+        Route::get('/attempt/{attempt}', [App\Http\Controllers\ApplicantCbtController::class, 'take'])->name('take-exam');
+        Route::post('/attempt/{attempt}/save', [App\Http\Controllers\ApplicantCbtController::class, 'save'])->name('save-answer');
+        Route::post('/attempt/{attempt}/submit', [App\Http\Controllers\ApplicantCbtController::class, 'submit'])->name('submit-exam');
     });
 
     // Student routes
@@ -388,6 +399,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/enquiries/offline', [AdminAdmissionEnquiryController::class, 'storeOffline'])->name('enquiries.offline.store');
             Route::get('/enquiries/{enquiry}', [AdminAdmissionEnquiryController::class, 'show'])->name('enquiries.show');
             Route::put('/enquiries/{enquiry}', [AdminAdmissionEnquiryController::class, 'update'])->name('enquiries.update');
+            Route::post('/enquiries/{enquiry}/applicant-access', [AdminAdmissionEnquiryController::class, 'issueApplicantAccess'])->name('enquiries.applicant-access');
             Route::post('/enquiries/{enquiry}/enroll', [AdminAdmissionEnquiryController::class, 'enroll'])->name('enquiries.enroll');
             Route::get('/parent-feedback', [AdminParentFeedbackController::class, 'index'])->name('parent-feedback.index');
             Route::get('/parent-feedback/{parentFeedback}', [AdminParentFeedbackController::class, 'show'])->name('parent-feedback.show');

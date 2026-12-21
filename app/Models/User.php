@@ -91,6 +91,16 @@ class User extends Authenticatable
         return $this->role === 'nurse';
     }
 
+    public function isApplicant(): bool
+    {
+        return $this->role === 'applicant';
+    }
+
+    public function admissionApplication()
+    {
+        return $this->hasOne(AdmissionEnquiry::class, 'applicant_user_id');
+    }
+
     public function canManageBlogStudio(): bool
     {
         return $this->isAdmin() || $this->isBlogManager() || (bool) $this->can_manage_blog;

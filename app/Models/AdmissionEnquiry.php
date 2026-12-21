@@ -15,6 +15,10 @@ class AdmissionEnquiry extends Model
         'entry_source',
         'created_by',
         'admission_form_payment_id',
+        'applicant_user_id',
+        'entrance_exam_id',
+        'entrance_exam_scheduled_at',
+        'applicant_access_issued_at',
         'parent_name',
         'phone',
         'alternate_phone',
@@ -100,6 +104,8 @@ class AdmissionEnquiry extends Model
     protected $casts = [
         'student_date_of_birth' => 'date',
         'enrolled_at' => 'datetime',
+        'entrance_exam_scheduled_at' => 'datetime',
+        'applicant_access_issued_at' => 'datetime',
         'has_siblings_applying' => 'boolean',
         'has_been_suspended_or_dismissed' => 'boolean',
         'previously_applied_to_cis' => 'boolean',
@@ -145,5 +151,15 @@ class AdmissionEnquiry extends Model
     public function enrolledBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'enrolled_by');
+    }
+
+    public function applicantUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'applicant_user_id');
+    }
+
+    public function entranceExam(): BelongsTo
+    {
+        return $this->belongsTo(Exam::class, 'entrance_exam_id');
     }
 }

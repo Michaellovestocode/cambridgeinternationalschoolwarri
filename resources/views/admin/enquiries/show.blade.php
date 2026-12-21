@@ -22,6 +22,9 @@
         ];
     @endphp
 
+    @if(session('success'))<div class="rounded-xl bg-emerald-50 p-4 text-sm font-semibold text-emerald-800">{{ session('success') }}</div>@endif
+    @if(session('error'))<div class="rounded-xl bg-rose-50 p-4 text-sm font-semibold text-rose-800">{{ session('error') }}</div>@endif
+
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div class="space-y-6">
             <div class="bg-white shadow rounded-2xl p-6 space-y-4">
@@ -240,6 +243,31 @@
 
             <div class="bg-white shadow rounded-2xl p-6">
                 <h3 class="text-lg font-bold text-gray-900 mb-4">Admin Actions</h3>
+                @if($enquiry->inquiry_type === \App\Models\AdmissionEnquiry::TYPE_APPLICATION && !$enquiry->student_id)
+                    <form action="{{ route('admin.enquiries.applicant-access', $enquiry) }}" method="POST" class="mb-5 space-y-3 rounded-xl border border-indigo-200 bg-indigo-50 p-4">
+                        @csrf
+                        <h4 class="font-bold text-indigo-950">Entrance exam access</h4>
+                        @if($enquiry->applicantUser)
+                            <p class="text-sm text-indigo-900">Login ID: <strong>{{ $enquiry->applicantUser->registration_number }}</strong>. Access issued {{ $enquiry->applicant_access_issued_at?->format('d M Y, h:i A') }}.</p>
+                        @endif
+                        <label class="block text-sm font-semibold text-indigo-950">Active exam</label>
+                        <select required name="entrance_exam_id" class="w-full rounded-lg border border-indigo-200 bg-white px-3 py-2">
+                            <option value="">Choose exam</option>
+                            @foreach($entranceExams as $exam)
+                                <option value="{{ $exam->id }}" @selected(old('entrance_exam_id', $enquiry->entrance_exam_id) == $exam->id)>{{ $exam->title }} ({{ $exam->questions_count }} questions)</option>
+                            @endforeach
+                        </select>
+                        @error('entrance_exam_id')<p class="text-xs text-red-600">{{ $message }}</p>@enderror
+                        <label class="block text-sm font-semibold text-indigo-950">Scheduled start (leave empty for immediate access)</label>
+                        <input type="datetime-local" name="entrance_exam_scheduled_at" value="{{ old('entrance_exam_scheduled_at', $enquiry->entrance_exam_scheduled_at?->format('Y-m-d\\TH:i')) }}" class="w-full rounded-lg border border-indigo-200 bg-white px-3 py-2">
+                        @error('entrance_exam_scheduled_at')<p class="text-xs text-red-600">{{ $message }}</p>@enderror
+                        <label class="block text-sm font-semibold text-indigo-950">{{ $enquiry->applicantUser ? 'Set / reset password' : 'Initial password' }}</label>
+                        <input type="password" name="password" required minlength="8" autocomplete="new-password" class="w-full rounded-lg border border-indigo-200 bg-white px-3 py-2" placeholder="At least 8 characters">
+                        <input type="password" name="password_confirmation" required minlength="8" autocomplete="new-password" class="w-full rounded-lg border border-indigo-200 bg-white px-3 py-2" placeholder="Confirm password">
+                        @error('password')<p class="text-xs text-red-600">{{ $message }}</p>@enderror
+                        <button class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-bold text-white">{{ $enquiry->applicantUser ? 'Update exam access' : 'Issue applicant access' }}</button>
+                    </form>
+                @endif
                 @if($enquiry->inquiry_type === \App\Models\AdmissionEnquiry::TYPE_APPLICATION && !$enquiry->student_id)
                     @if($enquiry->status === \App\Models\AdmissionEnquiry::STATUS_APPROVED)
                         <form action="{{ route('admin.enquiries.enroll', $enquiry) }}" method="POST" class="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4">

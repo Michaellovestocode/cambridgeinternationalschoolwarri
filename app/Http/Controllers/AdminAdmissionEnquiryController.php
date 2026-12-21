@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Mail\AdmissionEnquiryAcknowledgement;
 use App\Mail\AdmissionEnquirySubmitted;
 use App\Models\AdmissionEnquiry;
+use App\Models\Exam;
 use App\Models\SchoolClass;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -192,7 +193,53 @@ class AdminAdmissionEnquiryController extends Controller
             'classes' => SchoolClass::query()->get()
                 ->sort(fn (SchoolClass $first, SchoolClass $second) => $first->classSortKey() <=> $second->classSortKey())
                 ->values(),
+            'entranceExams' => Exam::query()->where('is_active', true)->withCount('questions')->orderBy('title')->get(),
         ]);
+    }
+
+    public function issueApplicantAccess(Request $request, AdmissionEnquiry $enquiry)
+    {
+        abort_unless($enquiry->inquiry_type === AdmissionEnquiry::TYPE_APPLICATION, 404);
+        abort_if($enquiry->student_id, 409, 'This application is already enrolled as a student.');
+        $data = $request->validate([
+            'entrance_exam_id' => ['required', 'integer', 'exists:exams,id'],
+            'entrance_exam_scheduled_at' => ['nullable', 'date'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+        $exam = Exam::query()->whereKey($data['entrance_exam_id'])->where('is_active', true)->withCount('questions')->firstOrFail();
+        if (! $exam->questions_count) {
+            return back()->withErrors(['entrance_exam_id' => 'Choose an exam that has at least one question.'])->withInput();
+        }
+
+        $login = DB::transaction(function () use ($request, $enquiry, $exam, $data) {
+            $locked = AdmissionEnquiry::query()->lockForUpdate()->findOrFail($enquiry->id);
+            abort_if($locked->student_id, 409, 'This application is already enrolled as a student.');
+            $applicant = $locked->applicantUser;
+            if (! $applicant) {
+                do {
+                    $registrationNumber = 'CIS-APP-' . now()->format('y') . '-' . Str::upper(Str::random(6));
+                } while (User::where('registration_number', $registrationNumber)->exists());
+                $applicant = User::create([
+                    'name' => $locked->student_name,
+                    'registration_number' => $registrationNumber,
+                    'password' => $data['password'],
+                    'role' => 'applicant',
+                    'parent_phone_number' => $locked->phone,
+                ]);
+            } else {
+                $applicant->update(['password' => $data['password']]);
+            }
+            $locked->update([
+                'applicant_user_id' => $applicant->id,
+                'entrance_exam_id' => $exam->id,
+                'entrance_exam_scheduled_at' => $data['entrance_exam_scheduled_at'] ?? null,
+                'applicant_access_issued_at' => now(),
+            ]);
+            return $applicant->registration_number;
+        });
+
+        return redirect()->route('admin.enquiries.show', $enquiry)
+            ->with('success', 'Applicant CBT access issued. Login ID: ' . $login . '. Share the password you entered securely with the applicant.');
     }
 
     public function update(Request $request, AdmissionEnquiry $enquiry)

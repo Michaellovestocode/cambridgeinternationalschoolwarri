@@ -1279,6 +1279,7 @@ class NigerianReportCardController extends Controller
         ]);
 
         $published = 0;
+        $skipped = 0;
 
         ReportCard::with(['student', 'session', 'term', 'class'])
             ->where('class_id', $validated['class_id'])
@@ -1287,12 +1288,17 @@ class NigerianReportCardController extends Controller
             ->where('workflow_status', ReportCard::WORKFLOW_ACADEMIC_APPROVED)
             ->where('status', '!=', 'published')
             ->get()
-            ->each(function (ReportCard $reportCard) use (&$published) {
+            ->each(function (ReportCard $reportCard) use (&$published, &$skipped) {
+                if ($this->publicationReadinessErrors($reportCard)->isNotEmpty()) {
+                    $skipped++;
+                    return;
+                }
+
                 $reportCard->publish();
                 $published++;
             });
 
-        return back()->with('success', "{$published} report cards published.");
+        return back()->with('success', "{$published} report cards published. {$skipped} skipped because they are not ready.");
     }
 
     public function updatePublication(Request $request, $reportCardId)
