@@ -210,14 +210,12 @@ class ReportCard extends Model
             $this->age_as_of = $this->term?->end_date ?? now()->toDateString();
         }
 
-        if ($this->getRawOriginal('age_at_report') === null) {
-            $ageAtReport = $this->ageOnDate(
-                $this->student?->date_of_birth,
-                $this->age_as_of
-            );
-            if ($ageAtReport !== null) {
-                $this->age_at_report = $ageAtReport;
-            }
+        $ageAtReport = $this->ageOnDate(
+            $this->student?->date_of_birth,
+            $this->age_as_of
+        );
+        if ($ageAtReport !== null) {
+            $this->age_at_report = $ageAtReport;
         }
 
         if ($isNew) {
