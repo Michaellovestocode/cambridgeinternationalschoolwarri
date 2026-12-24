@@ -558,8 +558,9 @@
         <div class="flex justify-between items-center h-20">
             <!-- Logo -->
             <div class="flex items-center space-x-3">
-                <div class="nav-logo-mark w-14 h-14 bg-gradient-to-br from-blue-600 via-yellow-500 to-green-600 rounded-2xl flex items-center justify-center shadow-lg transform rotate-3 shrink-0">
+                <div class="nav-logo-mark relative w-14 h-14 bg-gradient-to-br from-blue-600 via-yellow-500 to-green-600 rounded-2xl flex items-center justify-center shadow-lg transform rotate-3 shrink-0">
                     <span class="text-white font-black text-2xl -rotate-1"><img src="{{ asset('images/schoollogo.jpg') }}" alt="Vice Principal" class="w-full h-full object-cover rounded-2xl"></span>
+                    <img src="{{ asset('images/christmas-hat.svg') }}" alt="" aria-hidden="true" class="absolute -right-2 -top-2 z-10 h-8 w-9 rotate-12 object-contain">
                 </div>
                 <div class="min-w-0">
                     <h1 class="nav-brand-title text-xl font-black text-gray-900">Cambridge</h1>

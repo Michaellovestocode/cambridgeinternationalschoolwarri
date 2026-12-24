@@ -19,49 +19,13 @@
 
         .christmas-hat {
             position: absolute;
-            top: -16px;
-            right: -14px;
-            width: 42px;
-            height: 38px;
+            top: -25px;
+            right: -30px;
+            width: 52px;
+            height: 43px;
             transform: rotate(14deg);
             pointer-events: none;
             z-index: 2;
-        }
-
-        .christmas-hat::before {
-            content: "";
-            position: absolute;
-            left: 6px;
-            top: 2px;
-            width: 31px;
-            height: 29px;
-            background: #dc2626;
-            clip-path: polygon(0 100%, 100% 100%, 68% 0);
-            filter: drop-shadow(0 2px 2px rgb(0 0 0 / 20%));
-        }
-
-        .christmas-hat::after {
-            content: "";
-            position: absolute;
-            left: 4px;
-            bottom: 3px;
-            width: 38px;
-            height: 9px;
-            border-radius: 999px;
-            background: #fff;
-            box-shadow: 0 2px 3px rgb(0 0 0 / 18%);
-        }
-
-        .christmas-hat span {
-            position: absolute;
-            z-index: 1;
-            top: 0;
-            right: 4px;
-            width: 11px;
-            height: 11px;
-            border-radius: 999px;
-            background: #fff;
-            box-shadow: 0 1px 3px rgb(0 0 0 / 20%);
         }
 
         @media (max-width: 640px) {
@@ -130,7 +94,7 @@
         <!-- Login Card -->
         <div class="login-card bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl p-8 border border-white/30">
             <div class="text-center mb-8">
-                <h2 class="relative inline-block text-3xl font-bold text-gray-800 mb-2">Welcome Back<span class="christmas-hat" aria-hidden="true"><span></span></span></h2>
+                <h2 class="relative inline-block text-3xl font-bold text-gray-800 mb-2">Welcome Back<img src="{{ asset('images/christmas-hat.svg') }}" class="christmas-hat" alt=""></h2>
                 <p class="text-gray-600">Staff/Learners Portal</p>
             </div>
 

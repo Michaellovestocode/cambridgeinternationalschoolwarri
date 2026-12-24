@@ -249,8 +249,9 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="auth-nav-row flex flex-wrap items-center justify-between gap-3 py-3 xl:h-20 xl:flex-nowrap xl:py-0">
                 <div class="flex shrink-0 items-center space-x-3">
-                    <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/20 backdrop-blur-lg">
+                    <div class="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/20 backdrop-blur-lg">
                         <img src="{{ asset('images/schoollogo.jpg') }}" alt="School Logo" class="w-8 h-8 rounded-full object-cover">
+                        <img src="{{ asset('images/christmas-hat.svg') }}" alt="" aria-hidden="true" class="absolute -right-2 -top-2 z-10 h-7 w-8 rotate-12 object-contain">
                         <span class="sr-only">Cambridge International School</span>
                     </div>
                     <div class="min-w-0 leading-tight">
