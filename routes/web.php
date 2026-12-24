@@ -330,6 +330,7 @@ Route::middleware('auth')->group(function () {
                 Route::get('/bulk-sms', [AdminBulkSmsController::class, 'index'])->name('bulk-sms.index');
                 Route::post('/bulk-sms', [AdminBulkSmsController::class, 'store'])->middleware('throttle:3,1')->name('bulk-sms.store');
                 Route::post('/bulk-sms/{campaign}/retry-failed', [AdminBulkSmsController::class, 'retryFailed'])->middleware('throttle:3,1')->name('bulk-sms.retry-failed');
+                Route::post('/bulk-sms/{campaign}/continue', [AdminBulkSmsController::class, 'continueQueued'])->middleware('throttle:6,1')->name('bulk-sms.continue');
                 Route::get('/school-visits', [AdminSchoolVisitRequestController::class, 'index'])->name('school-visits.index');
                 Route::put('/school-visits/{schoolVisitRequest}', [AdminSchoolVisitRequestController::class, 'update'])->name('school-visits.update');
                 Route::post('/birthday-greetings/{student}', [BirthdayGreetingController::class, 'store'])

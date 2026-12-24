@@ -40,7 +40,7 @@ class SendBulkSmsRecipient implements ShouldQueue
     {
         BulkSmsRecipient::whereKey($this->recipientId)->update([
             'status' => 'failed',
-            'error' => 'Delivery failed after retries. Check Robase before retrying.',
+            'error' => 'Delivery failed after retries: '.mb_substr($exception->getMessage(), 0, 300),
         ]);
         Log::error('Bulk SMS recipient failed after retries.', [
             'recipient_id' => $this->recipientId,

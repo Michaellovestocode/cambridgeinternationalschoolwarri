@@ -16,7 +16,7 @@
         <div class="rounded-xl border border-rose-200 bg-rose-50 px-5 py-4 text-sm text-rose-800">{{ $errors->first() }}</div>
     @endif
 
-    <form method="POST" action="{{ route('admin.bulk-sms.store') }}" class="space-y-5 rounded-2xl bg-white p-6 shadow">
+    <form id="bulk-sms-form" method="POST" action="{{ route('admin.bulk-sms.store') }}" class="space-y-5 rounded-2xl bg-white p-6 shadow">
         @csrf
         <div>
             <label for="message" class="mb-2 block text-sm font-bold text-gray-800">Message</label>
@@ -47,8 +47,8 @@
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-3">
-            <p class="max-w-xl text-xs text-gray-500">Sending queues one SMS per selected number. Confirm the message and recipient count before continuing.</p>
-            <button type="submit" @disabled($recipients->isEmpty()) onclick="return confirm('Send this SMS to ' + document.querySelectorAll('.recipient-checkbox:checked').length + ' selected numbers?')" class="rounded-xl bg-blue-700 px-5 py-3 font-bold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50">Queue SMS campaign</button>
+            <p class="max-w-xl text-xs text-gray-500">Review the message and selected numbers. Keep this page open while the campaign is processed.</p>
+            <button id="queue-sms-button" type="submit" @disabled($recipients->isEmpty()) class="rounded-xl bg-blue-700 px-5 py-3 font-bold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50">Queue SMS campaign</button>
         </div>
     </form>
 
@@ -58,10 +58,19 @@
             <div class="mt-4 border-t border-gray-100 pt-4">
                 <p class="whitespace-pre-line text-sm text-gray-800">{{ $campaign->message }}</p>
                 <p class="mt-2 text-xs text-gray-500">{{ $campaign->created_at->format('M j, Y g:i A') }} · {{ $campaign->total_recipients }} recipients · {{ $campaign->sent_count }} accepted · {{ $campaign->failed_count }} failed · {{ $campaign->queued_count }} queued</p>
+                @if($campaign->latest_failure)
+                    <p class="mt-1 text-xs text-rose-700">Latest failure: {{ $campaign->latest_failure }}</p>
+                @endif
                 @if($campaign->failed_count > 0)
                     <form method="POST" action="{{ route('admin.bulk-sms.retry-failed', $campaign) }}" class="mt-2" onsubmit="return confirm('Retry the {{ $campaign->failed_count }} failed SMS messages? Check Robase first for any delivery that may have succeeded.')">
                         @csrf
-                        <button type="submit" class="rounded-lg border border-amber-300 px-3 py-2 text-xs font-bold text-amber-800 hover:bg-amber-50">Retry failed messages</button>
+                        <button type="submit" class="rounded-lg border border-amber-300 px-3 py-2 text-xs font-bold text-amber-800 hover:bg-amber-50">Retry up to 10 failed messages</button>
+                    </form>
+                @endif
+                @if($campaign->queued_count > 0)
+                    <form method="POST" action="{{ route('admin.bulk-sms.continue', $campaign) }}" class="mt-2" onsubmit="return confirm('Process the next 10 queued messages?')">
+                        @csrf
+                        <button type="submit" class="rounded-lg border border-blue-300 px-3 py-2 text-xs font-bold text-blue-800 hover:bg-blue-50">Continue with next 10</button>
                     </form>
                 @endif
             </div>
@@ -77,5 +86,31 @@
     document.getElementById('select-all')?.addEventListener('click', () => { boxes.forEach(box => box.checked = true); updateCount(); });
     document.getElementById('select-none')?.addEventListener('click', () => { boxes.forEach(box => box.checked = false); updateCount(); });
     boxes.forEach(box => box.addEventListener('change', updateCount));
+    document.getElementById('bulk-sms-form')?.addEventListener('submit', (event) => {
+        const selectedCount = boxes.filter(box => box.checked).length;
+        const message = document.getElementById('message').value.trim();
+        if (selectedCount < 1) {
+            event.preventDefault();
+            window.alert('Select at least one parent or guardian number.');
+            return;
+        }
+        if (!message) {
+            event.preventDefault();
+            const messageField = document.getElementById('message');
+            messageField.setCustomValidity('Please enter the message you want to send.');
+            messageField.reportValidity();
+            messageField.setCustomValidity('');
+            return;
+        }
+
+        if (!window.confirm(`Send this message to ${selectedCount} selected numbers?\n\n${message}`)) {
+            event.preventDefault();
+            return;
+        }
+
+        const button = document.getElementById('queue-sms-button');
+        button.disabled = true;
+        button.textContent = 'Sending campaign…';
+    });
 </script>
 @endsection

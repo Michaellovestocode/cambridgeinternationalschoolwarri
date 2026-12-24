@@ -10,7 +10,9 @@ use App\Services\RobaseSmsService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class AdminBulkSmsController extends Controller
 {
@@ -22,6 +24,10 @@ class AdminBulkSmsController extends Controller
             'recipients as failed_count' => fn ($q) => $q->where('status', 'failed'),
             'recipients as queued_count' => fn ($q) => $q->where('status', 'queued'),
         ])->latest()->limit(10)->get();
+        $campaigns->each(fn (BulkSmsCampaign $campaign) => $campaign->setAttribute(
+            'latest_failure',
+            $campaign->recipients()->where('status', 'failed')->latest('id')->value('error')
+        ));
 
         return view('admin.bulk-sms.index', compact('recipients', 'campaigns'));
     }
@@ -57,24 +63,55 @@ class AdminBulkSmsController extends Controller
             return $campaign;
         });
 
-        foreach ($campaign->recipients as $recipient) {
-            SendBulkSmsRecipient::dispatch($recipient->id);
-        }
+        $processed = $this->dispatchQueuedBatch($campaign);
 
         return redirect()->route('admin.bulk-sms.index')->with('success',
-            'Campaign queued for '.$campaign->total_recipients.' unique parent/guardian numbers. Check the campaign list for delivery results.');
+            'Campaign started for '.$campaign->total_recipients.' unique numbers. The first '.$processed.' were processed; use Continue on the campaign to send the next batch.');
     }
 
     public function retryFailed(BulkSmsCampaign $campaign)
     {
-        $failed = $campaign->recipients()->where('status', 'failed')->get();
+        $failed = $campaign->recipients()->where('status', 'failed')->limit(10)->get();
         foreach ($failed as $recipient) {
             $recipient->update(['status' => 'queued', 'error' => null]);
-            SendBulkSmsRecipient::dispatch($recipient->id);
         }
+        $this->dispatchRecipients($failed);
 
         return redirect()->route('admin.bulk-sms.index')->with('success',
-            $failed->count().' failed SMS '.\Illuminate\Support\Str::plural('message', $failed->count()).' queued for retry. Verify ambiguous deliveries with Robase before retrying.');
+            $failed->count().' failed SMS '.\Illuminate\Support\Str::plural('message', $failed->count()).' retried. Verify ambiguous deliveries with Robase before retrying.');
+    }
+
+    public function continueQueued(BulkSmsCampaign $campaign)
+    {
+        $processed = $this->dispatchQueuedBatch($campaign);
+        return redirect()->route('admin.bulk-sms.index')->with('success',
+            $processed.' more queued SMS '.\Illuminate\Support\Str::plural('message', $processed).' processed. Continue until the campaign shows no queued recipients.');
+    }
+
+    private function dispatchQueuedBatch(BulkSmsCampaign $campaign): int
+    {
+        $recipients = $campaign->recipients()->where('status', 'queued')->limit(10)->get();
+        $this->dispatchRecipients($recipients);
+        return $recipients->count();
+    }
+
+    private function dispatchRecipients($recipients): void
+    {
+        foreach ($recipients as $recipient) {
+            try {
+                SendBulkSmsRecipient::dispatch($recipient->id);
+            } catch (Throwable $exception) {
+                BulkSmsRecipient::whereKey($recipient->id)->where('status', 'queued')->update([
+                    'status' => 'failed',
+                    'error' => 'Robase send failed: '.mb_substr($exception->getMessage(), 0, 300),
+                ]);
+                Log::warning('Bulk SMS recipient dispatch failed; continuing campaign batch.', [
+                    'campaign_id' => $recipient->campaign_id,
+                    'recipient_id' => $recipient->id,
+                    'error' => $exception->getMessage(),
+                ]);
+            }
+        }
     }
 
     private function eligibleRecipients(RobaseSmsService $sms)
