@@ -18,6 +18,7 @@ use App\Http\Controllers\AdminSchoolVisitRequestController;
 use App\Http\Controllers\ParentFeedbackController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AdminParentController;
+use App\Http\Controllers\AdminBulkSmsController;
 use App\Http\Controllers\AnnouncementController;
 use App\Http\Controllers\AnnouncementImageController;
 use App\Http\Controllers\MessageController;
@@ -326,6 +327,9 @@ Route::middleware('auth')->group(function () {
             
             // Admin-only routes
             Route::middleware('role:admin')->group(function () {
+                Route::get('/bulk-sms', [AdminBulkSmsController::class, 'index'])->name('bulk-sms.index');
+                Route::post('/bulk-sms', [AdminBulkSmsController::class, 'store'])->middleware('throttle:3,1')->name('bulk-sms.store');
+                Route::post('/bulk-sms/{campaign}/retry-failed', [AdminBulkSmsController::class, 'retryFailed'])->middleware('throttle:3,1')->name('bulk-sms.retry-failed');
                 Route::get('/school-visits', [AdminSchoolVisitRequestController::class, 'index'])->name('school-visits.index');
                 Route::put('/school-visits/{schoolVisitRequest}', [AdminSchoolVisitRequestController::class, 'update'])->name('school-visits.update');
                 Route::post('/birthday-greetings/{student}', [BirthdayGreetingController::class, 'store'])
