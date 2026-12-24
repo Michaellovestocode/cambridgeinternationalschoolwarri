@@ -17,6 +17,53 @@
             font-size: 16px;
         }
 
+        .christmas-hat {
+            position: absolute;
+            top: -18px;
+            right: 1rem;
+            width: 42px;
+            height: 38px;
+            transform: rotate(14deg);
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .christmas-hat::before {
+            content: "";
+            position: absolute;
+            left: 6px;
+            top: 2px;
+            width: 31px;
+            height: 29px;
+            background: #dc2626;
+            clip-path: polygon(0 100%, 100% 100%, 68% 0);
+            filter: drop-shadow(0 2px 2px rgb(0 0 0 / 20%));
+        }
+
+        .christmas-hat::after {
+            content: "";
+            position: absolute;
+            left: 4px;
+            bottom: 3px;
+            width: 38px;
+            height: 9px;
+            border-radius: 999px;
+            background: #fff;
+            box-shadow: 0 2px 3px rgb(0 0 0 / 18%);
+        }
+
+        .christmas-hat span {
+            position: absolute;
+            z-index: 1;
+            top: 0;
+            right: 4px;
+            width: 11px;
+            height: 11px;
+            border-radius: 999px;
+            background: #fff;
+            box-shadow: 0 1px 3px rgb(0 0 0 / 20%);
+        }
+
         @media (max-width: 640px) {
             body {
                 align-items: flex-start !important;
@@ -73,7 +120,8 @@
     <div class="login-shell relative z-10 w-full max-w-md px-4">
         <!-- School Header -->
         <div class="text-center mb-6">
-            <div class="login-brand inline-block bg-white/10 backdrop-blur-md px-6 py-4 rounded-2xl border border-white/20 shadow-2xl">
+            <div class="login-brand relative inline-block bg-white/10 backdrop-blur-md px-6 py-4 rounded-2xl border border-white/20 shadow-2xl">
+                <span class="christmas-hat" aria-hidden="true"><span></span></span>
                 <h1 class="text-4xl font-bold text-white mb-2">🎓 CAMBRIDGE</h1>
                 <p class="text-white/90 text-sm font-medium italic">My school is a place of light</p>
                 <p class="text-white/70 text-xs mt-1">Where dreams are shaped both day and night</p>
