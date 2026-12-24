@@ -19,8 +19,8 @@
 
         .christmas-hat {
             position: absolute;
-            top: -18px;
-            right: 1rem;
+            top: -16px;
+            right: -14px;
             width: 42px;
             height: 38px;
             transform: rotate(14deg);
@@ -120,8 +120,7 @@
     <div class="login-shell relative z-10 w-full max-w-md px-4">
         <!-- School Header -->
         <div class="text-center mb-6">
-            <div class="login-brand relative inline-block bg-white/10 backdrop-blur-md px-6 py-4 rounded-2xl border border-white/20 shadow-2xl">
-                <span class="christmas-hat" aria-hidden="true"><span></span></span>
+            <div class="login-brand inline-block bg-white/10 backdrop-blur-md px-6 py-4 rounded-2xl border border-white/20 shadow-2xl">
                 <h1 class="text-4xl font-bold text-white mb-2">🎓 CAMBRIDGE</h1>
                 <p class="text-white/90 text-sm font-medium italic">My school is a place of light</p>
                 <p class="text-white/70 text-xs mt-1">Where dreams are shaped both day and night</p>
@@ -131,7 +130,7 @@
         <!-- Login Card -->
         <div class="login-card bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl p-8 border border-white/30">
             <div class="text-center mb-8">
-                <h2 class="text-3xl font-bold text-gray-800 mb-2">Welcome Back</h2>
+                <h2 class="relative inline-block text-3xl font-bold text-gray-800 mb-2">Welcome Back<span class="christmas-hat" aria-hidden="true"><span></span></span></h2>
                 <p class="text-gray-600">Staff/Learners Portal</p>
             </div>
 
